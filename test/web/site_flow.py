@@ -25,21 +25,22 @@ with sync_playwright() as p:
         ed.get_by_text("Don't show this again").click(timeout=3000)
     except Exception:
         pass
+    # unfold "All Messages" as soon as it shows, then wait for the #paper results
     t0 = time.time()
     info = ""
+    unfolded = False
     while time.time() - t0 < max_wait:
-        try:
-            n = ed.evaluate("""() => { const ed = window.monaco?.editor?.getEditors?.()[0];
-                if (!ed) return -1; const m = ed.getModel(); const L = m.getLineCount();
-                let k = L; while (k > 1 && !m.getLineContent(k).startsWith('#paper')) k--;
-                ed.setPosition({lineNumber: k, column: 1}); ed.revealLineInCenter(k); ed.focus(); return k; }""")
-        except Exception:
-            n = -2
         frs = [f for f in ed.frames if f.url == "about:blank"]
         info = frs[0].evaluate("() => document.body.innerText") if frs else ""
-        if ("checked by Lean" in info or "NOT verified" in info) and "busy" not in info.lower():
+        if frs and not unfolded and "All Messages" in info:
+            try:
+                frs[0].get_by_text("All Messages").first.click(timeout=5000)
+                unfolded = True
+            except Exception:
+                pass
+        if info.count("checked by Lean") + info.count("NOT verified") >= 4 or "No connection" in info:
             break
-        time.sleep(10)
+        time.sleep(5)
     elapsed = time.time() - t0
     time.sleep(15)
     frs = [f for f in ed.frames if f.url == "about:blank"]

@@ -1258,10 +1258,11 @@ def message (r : Result) : CoreM MessageData := do
     match w with
     | none => "✓ checked by Lean: the same statement"
     | some e => "✗ NOT verified: " ++ e
-  let mut md := "**" ++ r.name ++ "** — " ++ mark r.why ++ "\n\n$$" ++ r.paper ++ "$$\n"
+  let code (tex : String) : String := "\n```latex\n" ++ tex ++ "\n```\n"
+  let mut md := "**" ++ r.name ++ "** — " ++ mark r.why ++ "\n\n$$" ++ r.paper ++ "$$\n" ++ code r.paper
   let mut alt := r.name ++ ": " ++ mark r.why ++ "\n  paper form: " ++ r.paper
   for (form, _, why, doc) in r.defs do
-    md := md ++ "\nwhere (a definition in this file) — " ++ mark why ++ "\n\n$$" ++ form ++ "$$\n"
+    md := md ++ "\nwhere (a definition in this file) — " ++ mark why ++ "\n\n$$" ++ form ++ "$$\n" ++ code form
     alt := alt ++ "\n  where: " ++ mark why ++ "\n    " ++ form
     if let some d := doc then
       md := md ++ "\nIts comment says “" ++ d.trimAscii.toString ++
@@ -1287,6 +1288,8 @@ def localTheorems : CommandElabM (Array Name) := do
   for (n, ci) in env.constants.map₂.toList do
     if n.isInternal || n.isInternalDetail then continue
     unless ci matches .thmInfo _ do continue
+    -- a statement Lean could not elaborate (its error is already reported)
+    if ci.type.hasSorry then continue
     -- lean2tex's own code (it shares the file in the web editor), and the lemmas
     -- Lean writes by itself for structures and definitions
     if (`Lean2Tex).isPrefixOf n then continue
@@ -1311,6 +1314,82 @@ syntax (name := paperCmd) "#paper" (ppSpace ident)? : command
   for n in names do
     let msg ← liftTermElabM do message (← runOne n)
     logInfo msg
+
+/-- The result as JSON, for programs and coding agents. -/
+def resultJson (r : Result) : Json :=
+  let opt (o : Option String) : Json := match o with | some s => toJson s | none => Json.null
+  Json.mkObj [
+    ("name", toJson r.name),
+    ("lean", toJson r.print),
+    ("latex", toJson r.paper),
+    ("verified", toJson (verified r)),
+    ("why_not_verified", opt r.why),
+    ("lean_read_back", opt r.readback),
+    ("definitions", Json.arr (r.defs.map fun (form, rb, why, doc) => Json.mkObj [
+      ("latex", toJson form), ("verified", toJson why.isNone), ("why_not_verified", opt why),
+      ("lean_read_back", opt rb), ("comment", opt doc)])),
+    ("words_to_check", toJson r.words),
+    ("hidden_conversions", toJson r.casts),
+    ("junk_values", toJson r.junk),
+    ("not_translated", toJson r.raw)]
+
+/-- `#paper_json name` / `#paper_json`: like `#paper`, but each result is one line
+`LEAN2TEX_JSON {…}` in plain text, for programs and coding agents (see `scripts/lean2tex`). -/
+syntax (name := paperJsonCmd) "#paper_json" (ppSpace ident)? : command
+
+@[command_elab paperJsonCmd] def elabPaperJson : CommandElab := fun stx => do
+  let names ← match stx[1].getOptional? with
+    | some id => liftTermElabM do pure #[← realizeGlobalConstNoOverloadWithInfo id]
+    | none => localTheorems
+  for n in names do
+    let j ← liftTermElabM do pure (resultJson (← runOne n))
+    logInfo m!"LEAN2TEX_JSON {j.compress}"
+
+/-- `#paper_export`: every theorem's result as one JSON block, to copy into the
+translator page (https://yanghangai.github.io/lean2tex/). -/
+syntax (name := paperExport) "#paper_export" : command
+
+@[command_elab paperExport] def elabPaperExport : CommandElab := fun _ => do
+  let names ← localTheorems
+  let mut js := #[]
+  for n in names do
+    js := js.push (← liftTermElabM do pure (resultJson (← runOne n)))
+  let j := (Json.mkObj [("lean2tex", Json.num 1), ("theorems", Json.arr js)]).compress
+  let md := "**For the translator page:** select all of the block below, copy it, and paste it " ++
+    "into the page's result box.\n\n```\n" ++ j ++ "\n```\n"
+  logInfo (← liftCoreM <| MessageData.ofComponent ProofWidgets.MarkdownDisplay
+    { contents := md } ("lean2tex export:\n" ++ j))
+
+/-- `#paper_check_json name "latex"`: does this LaTeX (written by anyone: a person,
+an AI) say exactly the statement of `name`? Same JSON as `#paper_json`, for the given LaTeX. -/
+syntax (name := paperCheckJson) "#paper_check_json " ident str : command
+
+@[command_elab paperCheckJson] def elabPaperCheckJson : CommandElab := fun stx => do
+  let n ← liftTermElabM do realizeGlobalConstNoOverloadWithInfo stx[1]
+  let some latex := stx[2].isStrLit? | throwError "expected a string"
+  let j ← liftTermElabM do pure (resultJson (← runOne n (some latex)))
+  logInfo m!"LEAN2TEX_JSON {j.compress}"
+
+/-- `#paper_read_json "latex"`: the other way, a paper form → the Lean statement it
+means, by the same fixed reader, then elaborated by Lean. -/
+syntax (name := paperReadJson) "#paper_read_json " str : command
+
+@[command_elab paperReadJson] def elabPaperReadJson : CommandElab := fun stx => do
+  let some latex := stx[1].isStrLit? | throwError "expected a string"
+  let j ← liftTermElabM do
+    match Read.readStatement latex with
+    | .error e => pure <| Json.mkObj [("latex", Json.str latex), ("ok", Json.bool false),
+        ("error", Json.str ("the reader could not read it: " ++ e))]
+    | .ok src =>
+      try
+        let e ← elabSource src
+        let pretty := toString (← ppExpr e)
+        pure <| Json.mkObj [("latex", Json.str latex), ("ok", Json.bool true),
+          ("lean", Json.str pretty), ("lean_source", Json.str src)]
+      catch err =>
+        pure <| Json.mkObj [("latex", Json.str latex), ("ok", Json.bool false),
+          ("lean_source", Json.str src), ("error", Json.str (← err.toMessageData.toString))]
+  logInfo m!"LEAN2TEX_JSON {j.compress}"
 
 /-- For testing the check: `#paper_rejects name "latex"` succeeds only if the given
 (wrong) paper form for `name` is NOT verified. -/

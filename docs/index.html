@@ -3,88 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lean2tex: a Lean statement as textbook maths, checked by Lean</title>
+<title>lean2tex: Lean → LaTeX translator, checked by Lean</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script src="lz-string.min.js"></script>
 <style>
-  body { font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 860px; margin: 2.5em auto; padding: 0 1.2em; color: #1d1d1f; }
-  h1 { font-size: 1.9em; margin-bottom: .2em; }
-  .sub { color: #555; margin-top: 0; }
-  textarea { width: 100%; height: 15em; font: 14px/1.45 ui-monospace, "JetBrains Mono", Menlo, monospace; padding: .7em; box-sizing: border-box; border: 1px solid #bbb; border-radius: 6px; }
-  button { font-size: 1.05em; padding: .55em 1.2em; border: 0; border-radius: 6px; background: #1f5fa8; color: #fff; cursor: pointer; margin-top: .6em; }
-  button:hover { background: #174a85; }
-  #status { color: #555; margin-left: .8em; }
-  code { background: #f2f2f4; padding: .05em .3em; border-radius: 3px; font-size: .92em; }
-  .box { background: #f6f8fb; border-left: 3px solid #1f5fa8; padding: .6em 1em; margin: 1em 0; }
-  table { border-collapse: collapse; margin: .6em 0; }
-  td, th { border-bottom: 1px solid #ddd; padding: .3em .7em; text-align: left; vertical-align: top; }
-  footer { margin-top: 3em; color: #777; font-size: .9em; }
+  :root { --ink: #1d1d1f; --muted: #60646c; --line: #d9dce1; --soft: #f5f6f8; --accent: #1f5fa8;
+          --ok: #1a7f37; --okbg: #eaf6ec; --bad: #b42318; --badbg: #fdecea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fff; }
+  header { max-width: 1240px; margin: 0 auto; padding: 1.6em 1.2em .6em; display: flex; align-items: baseline; gap: 1em; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 1.6em; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--muted); }
+  header a.gh { margin-left: auto; color: var(--muted); font-size: .95em; }
+  main { max-width: 1240px; margin: 0 auto; padding: 0 1.2em; }
+
+  .translator { display: grid; grid-template-columns: 1fr auto 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-height: 560px; }
+  .pane { display: flex; flex-direction: column; min-width: 0; }
+  .bar { display: flex; align-items: center; gap: .6em; padding: .55em .9em; border-bottom: 1px solid var(--line); background: var(--soft); min-height: 3em; }
+  .bar .lang { font-weight: 600; }
+  .bar .spacer { flex: 1; }
+  select, .bar button { font: inherit; font-size: .9em; padding: .25em .5em; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+  textarea#code { flex: 1; border: 0; resize: none; padding: .9em; font: 14px/1.5 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; color: var(--ink); outline: none; min-height: 480px; }
+  .mid { display: flex; align-items: center; justify-content: center; border-left: 1px solid var(--line); border-right: 1px solid var(--line); background: var(--soft); padding: 0 .5em; }
+  #go { font: inherit; font-weight: 600; padding: .7em 1em; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  #go:hover { background: #174a85; }
+  #out { flex: 1; overflow: auto; padding: .9em; max-height: 72vh; }
+  .placeholder { color: var(--muted); }
+
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: .7em .9em .8em; margin-bottom: .9em; }
+  .card h3 { margin: 0 0 .35em; font-size: .95em; font-family: ui-monospace, Menlo, monospace; font-weight: 600; display: flex; align-items: center; gap: .6em; }
+  .badge { font-family: system-ui, sans-serif; font-size: .8em; font-weight: 600; padding: .1em .5em; border-radius: 999px; }
+  .badge.ok { color: var(--ok); background: var(--okbg); }
+  .badge.bad { color: var(--bad); background: var(--badbg); }
+  .math { overflow-x: auto; padding: .3em 0; }
+  .texline { display: flex; gap: .5em; align-items: flex-start; margin-top: .3em; }
+  .texline code { flex: 1; display: block; background: var(--soft); border-radius: 6px; padding: .45em .6em; font: 12.5px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+  .copy { font: inherit; font-size: .8em; padding: .35em .6em; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  .where { margin-top: .6em; padding-top: .5em; border-top: 1px dashed var(--line); }
+  .label { font-size: .85em; color: var(--muted); }
+  .notes { margin: .5em 0 0; padding-left: 1.2em; font-size: .9em; color: #3a3d42; }
+  .notes li { margin: .15em 0; }
+  .notes code, .comment code { background: var(--soft); padding: 0 .25em; border-radius: 3px; font-size: .92em; }
+  .why { color: var(--bad); font-size: .9em; }
+  .comment { font-size: .9em; color: #3a3d42; margin-top: .3em; }
+
+  .wait { border: 1px solid var(--line); border-radius: 8px; padding: .9em 1em; background: #fbfcfd; }
+  .wait ol { margin: .4em 0 .6em; padding-left: 1.3em; }
+  .wait textarea { width: 100%; height: 6em; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: .5em; }
+  .err { color: var(--bad); font-size: .9em; }
+
+  section.how { max-width: 900px; margin: 3em auto 0; padding: 0 1.2em 3em; }
+  section.how h2 { font-size: 1.25em; margin-bottom: .4em; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8em; margin: .8em 0 1em; }
+  .step { border: 1px solid var(--line); border-radius: 8px; padding: .7em .9em; }
+  .step b { display: block; margin-bottom: .2em; }
+  .step .n { display: inline-block; width: 1.5em; height: 1.5em; line-height: 1.5em; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; font-size: .8em; margin-right: .4em; }
+  section.how p { color: #33363b; }
+  section.how code { background: var(--soft); padding: .05em .3em; border-radius: 3px; font-size: .92em; }
+  footer { color: var(--muted); font-size: .88em; margin-top: 2em; }
+
+  @media (max-width: 860px) {
+    .translator { grid-template-columns: 1fr; }
+    .mid { border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: .6em; }
+    textarea#code { min-height: 300px; }
+    .steps { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-<h1>lean2tex</h1>
-<p class="sub">A Lean statement as textbook maths, with Lean checking the translation. No AI, nothing to install.</p>
+<header>
+  <h1>lean2tex</h1>
+  <p>Lean → LaTeX, and Lean checks every translation. No AI, nothing to install.</p>
+  <a class="gh" href="https://github.com/yanghangAI/lean2tex">GitHub</a>
+</header>
 
-<p>Paste a Lean file with the theorems you want to read, then press the button. The free
-<a href="https://live.lean-lang.org">Lean web editor</a> opens with lean2tex and your file loaded.
-On the right, open <b>All Messages</b>: each statement is shown typeset, marked
-<b>✓ checked by Lean</b> or <b>✗ not verified</b>. (Your file is at the bottom of the editor,
-below lean2tex's own code. A first run can take a minute or two.)</p>
-
-<textarea id="code" spellcheck="false">import Mathlib
-
-/-- p and p + 2 are both prime -/
-def TwinPrime (p : ℕ) : Prop := p.Prime ∨ (p + 2).Prime
-
-theorem twin_primes : Set.Infinite {p : ℕ | TwinPrime p} := sorry
-
-theorem sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2 := sorry
-
-theorem conv : Summable (fun n : ℕ => 1 / n ^ 2) := sorry
-
-#paper
-</textarea>
-<button id="go">Check in the Lean web editor</button><span id="status"></span>
-
-<div class="box">
-<b>Why you can trust a ✓.</b> The printer that writes the maths is not trusted. A separate reader
-turns the maths back into Lean, one symbol at a time, by a fixed table, and Lean checks that the
-result is the <i>same statement</i> as yours. If the printer makes a mistake, the check fails and
-you see ✗, never a wrong translation. What you trust is Lean and the reader's table;
-<a href="https://github.com/yanghangAI/lean2tex/blob/main/Lean2Tex/Facts.lean">Facts.lean</a>
-proves what each symbol means, junk values included.
+<main>
+<div class="translator">
+  <div class="pane">
+    <div class="bar">
+      <span class="lang">Lean 4</span>
+      <span class="spacer"></span>
+      <select id="examples" aria-label="Examples"><option value="">Examples…</option></select>
+    </div>
+    <textarea id="code" spellcheck="false" aria-label="Lean code"></textarea>
+  </div>
+  <div class="mid"><button id="go">Translate →</button></div>
+  <div class="pane">
+    <div class="bar">
+      <span class="lang">LaTeX</span>
+      <span class="spacer"></span>
+      <button id="copyall" hidden>Copy all verified LaTeX</button>
+    </div>
+    <div id="out"><p class="placeholder">The checked LaTeX appears here.</p></div>
+  </div>
 </div>
 
-<h2>What it translates, and what it leaves to you</h2>
-<table>
-<tr><th>Translated, then checked</th><td>∀, ∃ and how far each reaches; ⇒, and, or, not, ⇔; variables and their types;
-numbers; + − · ^; =, &lt;, ≤, ∣, ∈; division and subtraction on ℕ (shown as ⌊a/b⌋ and a ∸ b);
-√, |x|, log, sums, intervals, sets; definitions made in the same file (unfolded)</td></tr>
-<tr><th>Kept as Lean names</th><td>Everything else, such as <code>Continuous</code>, <code>Summable</code>,
-<code>Nat.Prime</code>: what Mathlib means by them is for you to check, by hovering them in the editor</td></tr>
-<tr><th>Listed for you</th><td>Hidden number conversions, and every operation with a junk value
-(x/0 = 0, 2 − 5 = 0 on ℕ, √x = 0 for x &lt; 0, …): whether one matters is your call</td></tr>
-</table>
-
-<h2>How to read a paper form</h2>
-<ul>
-<li>A quantifier reaches to the end of the line. <i>∀ x ∈ ℝ ∃ y ∈ ℝ:</i> is a run of them.
-<i>∀ ε &gt; 0</i> and <i>[a, b]</i> are over ℝ unless another type is written.</li>
-<li><i>P, Q ⇒ R</i> means P and Q together imply R.</li>
-<li>A statement inside another one gets brackets, so nothing is left to guess.</li>
-<li>On ℕ, ⌊a/b⌋ is Lean's <code>a / b</code> and a ∸ b is Lean's <code>a - b</code> (0 when b &gt; a).
-A fraction and a plain minus are never ℕ's: the check refuses them there.</li>
-</ul>
-
-<p><a href="examples.html">Examples: 20 theorems with their paper forms, and 18 planted mistakes the check catches</a></p>
-
-<p>Prefer your own machine? See the <a href="https://github.com/yanghangAI/lean2tex">README</a>:
-<code>import Lean2Tex</code>, then <code>#paper</code>.</p>
-
-<footer>lean2tex is open source (Apache-2.0): <a href="https://github.com/yanghangAI/lean2tex">github.com/yanghangAI/lean2tex</a>.
-It is new and tested on a small set of statements; a ✗ means "read this one in Lean", never "wrong".</footer>
+<section class="how">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step"><b><span class="n">1</span>Print</b>A Lean program writes each theorem's statement as LaTeX, by fixed rules. This part is not trusted.</div>
+    <div class="step"><b><span class="n">2</span>Read back</b>A separate reader turns the LaTeX back into Lean, one symbol at a time, by a small fixed table.</div>
+    <div class="step"><b><span class="n">3</span>Check</b>Lean checks that what the reader got is the <i>same statement</i> as yours. Only then is it marked ✓.</div>
+  </div>
+  <p>So a printer mistake shows up as ✗, never as a wrong translation. What you trust is Lean and the reader's
+  table, and <a href="https://github.com/yanghangAI/lean2tex/blob/main/Lean2Tex/Facts.lean">Facts.lean</a> proves
+  what each symbol means, junk values included (on ℕ, ⌊a/b⌋ rounds down and a/0 = 0).
+  Logic, numbers, arithmetic, relations, sets and sums are translated. Other Mathlib words stay as their Lean
+  names, such as <code>Nat.Prime</code>, because Lean cannot check what a word means in English.</p>
+  <p>Your code runs in the free <a href="https://live.lean-lang.org">Lean web editor</a>, which opens in a new tab;
+  the examples above were translated in advance. <a href="examples.html">More examples, and 18 planted mistakes the check refuses.</a></p>
+  <p><b>For coding agents and your own machine:</b> a command-line tool gives the same results as JSON, and also
+  goes from LaTeX to Lean and checks LaTeX written by a person or an AI. See the
+  <a href="https://github.com/yanghangAI/lean2tex#for-coding-agents">README</a>.</p>
+  <footer>Open source (Apache-2.0): <a href="https://github.com/yanghangAI/lean2tex">github.com/yanghangAI/lean2tex</a>.
+  It is new and tested on a small set of statements; a ✗ means "read this one in Lean", never "wrong".</footer>
+</section>
+</main>
 
 <script>
-let tool = null;
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let examples = [], tool = null, current = [];
+
+function tex(latex, display) {
+  try { return katex.renderToString(latex, {displayMode: display, throwOnError: true, strict: false}); }
+  catch (e) { return "<code>" + esc(latex) + "</code>"; }
+}
+// notes use `code` and $maths$
+function note(s) {
+  return s.split(/(\$[^$]+\$|`[^`]+`)/).map(p =>
+    p.startsWith("$") ? tex(p.slice(1, -1), false) :
+    p.startsWith("`") ? "<code>" + esc(p.slice(1, -1)) + "</code>" : esc(p)).join("");
+}
+function copyBtn(text) {
+  const b = document.createElement("button");
+  b.className = "copy"; b.textContent = "Copy";
+  b.onclick = async () => { await navigator.clipboard.writeText(text); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1200); };
+  return b;
+}
+function texBlock(latex) {
+  const d = document.createElement("div");
+  d.innerHTML = '<div class="math">' + tex(latex, true) + '</div><div class="texline"><code></code></div>';
+  d.querySelector("code").textContent = latex;
+  d.querySelector(".texline").appendChild(copyBtn(latex));
+  return d;
+}
+function render(theorems) {
+  current = theorems;
+  const out = $("out"); out.innerHTML = "";
+  if (!theorems.length) { out.innerHTML = '<p class="placeholder">No theorems found.</p>'; $("copyall").hidden = true; return; }
+  for (const t of theorems) {
+    const c = document.createElement("div"); c.className = "card";
+    const ok = t.verified;
+    c.innerHTML = "<h3>" + esc(t.name.replace(/^.*\./, "")) + ' <span class="badge ' + (ok ? "ok" : "bad") + '">' +
+      (ok ? "✓ checked by Lean" : "✗ not verified") + "</span></h3>";
+    c.appendChild(texBlock(t.latex));
+    if (!ok && t.why_not_verified) c.insertAdjacentHTML("beforeend", '<div class="why">' + esc(t.why_not_verified) + "</div>");
+    for (const d of t.definitions) {
+      const w = document.createElement("div"); w.className = "where";
+      w.innerHTML = '<span class="label">where (a definition in the same file) — ' + (d.verified ? "✓ checked" : "✗ not verified") + "</span>";
+      w.appendChild(texBlock(d.latex));
+      if (d.comment) w.insertAdjacentHTML("beforeend", '<div class="comment">Its comment says “' + esc(d.comment.trim()) +
+        '”. Lean never reads comments: only the definition counts.</div>');
+      c.appendChild(w);
+    }
+    const notes = [];
+    for (const s of t.words_to_check) notes.push("Lean name kept: " + s.split(":")[0] + ". Check what it means in Mathlib.");
+    for (const s of t.hidden_conversions) notes.push(s);
+    for (const s of t.junk_values) notes.push(s);
+    for (const s of t.not_translated) notes.push("Not translated: " + s);
+    if (notes.length) c.insertAdjacentHTML("beforeend", '<ul class="notes">' + notes.map(n => "<li>" + note(n) + "</li>").join("") + "</ul>");
+    out.appendChild(c);
+  }
+  $("copyall").hidden = !theorems.some(t => t.verified);
+}
+$("copyall").onclick = async () => {
+  const text = current.filter(t => t.verified).map(t => "% " + t.name + "\n" + t.latex).join("\n\n");
+  await navigator.clipboard.writeText(text);
+  $("copyall").textContent = "Copied"; setTimeout(() => $("copyall").textContent = "Copy all verified LaTeX", 1200);
+};
+
+const norm = s => s.replace(/\s+/g, " ").trim();
+function loadExample(i) {
+  const e = examples[i];
+  $("code").value = e.source;
+  render(e.theorems);
+}
+
 async function getTool() {
   if (!tool) {
     const r = await fetch("Lean2Tex.lean");
@@ -93,23 +199,57 @@ async function getTool() {
   }
   return tool;
 }
-document.getElementById("go").onclick = async () => {
-  const status = document.getElementById("status");
-  status.textContent = "opening…";
+
+$("go").onclick = async () => {
+  const src = $("code").value;
+  const known = examples.find(e => norm(e.source) === norm(src));
+  if (known) { render(known.theorems); return; }
+  const out = $("out");
   try {
     const t = await getTool();
-    let user = document.getElementById("code").value
-      .split("\n").filter(l => !l.startsWith("import ")).join("\n").trim();
-    if (!/^#paper\b/m.test(user)) user += "\n\n#paper";
-    const code = t.trimEnd() + "\n\n-- ===== your file =====\n\n" + user + "\n";
+    let user = src.split("\n").filter(l => !l.startsWith("import ")).join("\n").trim();
+    user = user.split("\n").filter(l => !/^#paper(_export)?\s*$/.test(l)).join("\n");
+    const code = t.trimEnd() + "\n\n-- ===== your file =====\n\n" + user + "\n\n#paper\n#paper_export\n";
     // the web editor reads #codez= with LZString.decompressFromBase64, without the trailing "="
     const url = "https://live.lean-lang.org/#codez=" + LZString.compressToBase64(code).replace(/=+$/, "");
     window.open(url, "_blank");
-    status.textContent = "opened in a new tab";
   } catch (e) {
-    status.textContent = "error: " + e.message;
+    out.innerHTML = '<p class="err">' + esc(e.message) + "</p>"; return;
   }
+  out.innerHTML = `<div class="wait">
+    <b>Lean is checking your code in the web editor</b> (a new tab; the first run can take a minute or two).
+    <ol>
+      <li>On the right of the editor, open <b>All Messages</b>. You can read the results there already.</li>
+      <li>To bring them here: in the last message, “For the translator page”, select all of the block, copy it, and paste it below.</li>
+    </ol>
+    <textarea id="paste" placeholder='Paste here: {"lean2tex":1,…}'></textarea>
+    <div id="pasteerr" class="err"></div></div>`;
+  $("paste").addEventListener("input", () => {
+    const s = $("paste").value.trim();
+    const i = s.indexOf("{");
+    try {
+      const j = JSON.parse(s.slice(i));
+      if (!j.lean2tex || !Array.isArray(j.theorems)) throw new Error();
+      render(j.theorems);
+    } catch (e) {
+      $("pasteerr").textContent = s ? "That is not the whole block yet: copy all of it." : "";
+    }
+  });
 };
+
+fetch("examples.json").then(r => r.json()).then(d => {
+  examples = d;
+  const sel = $("examples");
+  d.forEach((e, i) => {
+    const o = document.createElement("option");
+    o.value = i; o.textContent = e.name === "intro" ? "Three theorems" : e.name.replace(/_/g, " ");
+    sel.appendChild(o);
+  });
+  sel.onchange = () => { if (sel.value !== "") loadExample(+sel.value); sel.value = ""; };
+  loadExample(0);
+}).catch(() => {
+  $("code").value = "import Mathlib\n\ntheorem sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2 := sorry\n";
+});
 </script>
 </body>
 </html>

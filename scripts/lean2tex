@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""lean2tex: Lean theorems → LaTeX, each translation checked by Lean.
+
+For people and coding agents. Run it inside a Lean project that depends on
+lean2tex (see the README), after `lake build Lean2Tex`.
+
+Lean → LaTeX (each translation checked):
+  lean2tex FILE.lean [FILE.lean ...]       every theorem in the files
+  lean2tex FILE.lean --name my_thm         one theorem
+  lean2tex --module MyProj.Basic --name my_thm   a theorem from a built module
+
+LaTeX → Lean, and checking LaTeX written by someone else (a person or an AI):
+  lean2tex read 'LATEX' [--import Mathlib]
+      the Lean statement this paper form means (same fixed reader, elaborated by Lean)
+  lean2tex check FILE.lean --name my_thm --latex 'LATEX'
+  lean2tex check --module MyProj.Basic --name my_thm --latex 'LATEX'
+      verified = this LaTeX says exactly my_thm's statement
+
+  --format json   (default) one JSON object per file, with a list of theorems
+  --format tex    only the LaTeX, one line per verified theorem: `name<TAB>latex`
+  --format text   readable summary
+  --project DIR   the Lean project to run in (default: the nearest folder
+                  with a lakefile, upwards from the file or the current folder)
+
+Each theorem's JSON:
+  name, lean (Lean's print), latex, verified (Lean checked the LaTeX says exactly
+  the Lean statement), why_not_verified, lean_read_back, definitions (from the
+  same file, unfolded and checked), words_to_check, hidden_conversions,
+  junk_values, not_translated.
+
+Only use `latex` when `verified` is true. Exit code: 0 all verified,
+1 some not verified, 2 Lean or usage error.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+
+def find_project(start):
+    d = os.path.abspath(start if os.path.isdir(start) else os.path.dirname(start) or ".")
+    while True:
+        if any(os.path.exists(os.path.join(d, f)) for f in ("lakefile.toml", "lakefile.lean")):
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+
+
+def split_header(src):
+    """(import lines, the rest): imports must stay at the top of a Lean file."""
+    lines = src.splitlines()
+    imports, i = [], 0
+    while i < len(lines):
+        s = lines[i].strip()
+        if s.startswith("import "):
+            imports.append(lines[i])
+        elif s and not s.startswith("--"):
+            break
+        i += 1
+    return imports, "\n".join(lines[i:])
+
+
+def run_lean(project, code):
+    d = os.path.join(project, ".lake", "lean2tex")
+    os.makedirs(d, exist_ok=True)
+    fd, path = tempfile.mkstemp(suffix=".lean", dir=d)
+    with os.fdopen(fd, "w") as f:
+        f.write(code)
+    try:
+        p = subprocess.run(["lake", "env", "lean", path], cwd=project,
+                           capture_output=True, text=True)
+    finally:
+        os.unlink(path)
+    out = p.stdout + p.stderr
+    results, errors = [], []
+    for line in out.splitlines():
+        if "LEAN2TEX_JSON " in line:
+            results.append(json.loads(line.split("LEAN2TEX_JSON ", 1)[1]))
+        elif ": error" in line or line.startswith("error"):
+            errors.append(line.replace(path, "<file>"))
+    return results, errors
+
+
+def lean_str(s):
+    """A Lean string literal."""
+    return json.dumps(s, ensure_ascii=False)
+
+
+def main(argv):
+    args = list(argv)
+    fmt, project, names, module = "json", None, [], None
+    files, latex, imports_ = [], None, []
+    mode = "print"
+    if args and args[0] in ("read", "check"):
+        mode = args.pop(0)
+    while args:
+        a = args.pop(0)
+        if a == "--format":
+            fmt = args.pop(0)
+        elif a == "--project":
+            project = args.pop(0)
+        elif a == "--name":
+            names.append(args.pop(0))
+        elif a == "--module":
+            module = args.pop(0)
+        elif a == "--latex":
+            latex = args.pop(0)
+        elif a == "--import":
+            imports_.append(args.pop(0))
+        elif a in ("-h", "--help"):
+            print(__doc__)
+            return 0
+        else:
+            files.append(a)
+    if mode == "read":
+        if len(files) != 1:
+            print(__doc__, file=sys.stderr)
+            return 2
+        project = project or find_project(os.getcwd())
+        if not project:
+            print("lean2tex: no Lean project found (no lakefile); use --project", file=sys.stderr)
+            return 2
+        code = "".join(f"import {m}\n" for m in (imports_ or ["Mathlib"])) + \
+            "import Lean2Tex\n\n#paper_read_json " + lean_str(files[0]) + "\n"
+        results, errors = run_lean(project, code)
+        r = results[0] if results else {"latex": files[0], "ok": False, "error": "; ".join(errors)}
+        if fmt == "json":
+            print(json.dumps(r, ensure_ascii=False, indent=1))
+        else:
+            print(r["lean"] if r["ok"] else "NOT READ: " + r["error"])
+        return 0 if r["ok"] else 1
+    if mode == "check" and (latex is None or len(names) != 1):
+        print("lean2tex check: needs --name and --latex", file=sys.stderr)
+        return 2
+    if fmt not in ("json", "tex", "text") or (not files and not module):
+        print(__doc__, file=sys.stderr)
+        return 2
+    project = project or find_project(files[0] if files else os.getcwd())
+    if not project:
+        print("lean2tex: no Lean project found (no lakefile); use --project", file=sys.stderr)
+        return 2
+
+    def commands():
+        if mode == "check":
+            return f"#paper_check_json {names[0]} {lean_str(latex)}\n"
+        return "".join(f"#paper_json {n}\n" for n in names) if names else "#paper_json\n"
+
+    jobs = []
+    if module:
+        if not names:
+            print("lean2tex: --module needs --name", file=sys.stderr)
+            return 2
+        code = f"import {module}\nimport Lean2Tex\n\n" + commands()
+        jobs.append((module, code))
+    for fpath in files:
+        imports, body = split_header(open(fpath).read())
+        code = "\n".join(imports + ["import Lean2Tex", ""]) + body + "\n\n" + commands()
+        jobs.append((fpath, code))
+
+    reports, all_ok, any_error = [], True, False
+    for label, code in jobs:
+        results, errors = run_lean(project, code)
+        if errors:
+            any_error = True
+        if any(not r["verified"] for r in results):
+            all_ok = False
+        reports.append({"file": label, "theorems": results, "errors": errors})
+
+    if fmt == "json":
+        print(json.dumps(reports if len(reports) > 1 else reports[0], ensure_ascii=False, indent=1))
+    elif fmt == "tex":
+        for rep in reports:
+            for r in rep["theorems"]:
+                if r["verified"]:
+                    print(f"{r['name']}\t{r['latex']}")
+                else:
+                    print(f"{r['name']}\tNOT VERIFIED: {r['why_not_verified']}", file=sys.stderr)
+    else:
+        for rep in reports:
+            print(f"== {rep['file']}")
+            for e in rep["errors"]:
+                print("  LEAN ERROR", e)
+            for r in rep["theorems"]:
+                mark = "✓ verified" if r["verified"] else "✗ NOT verified: " + (r["why_not_verified"] or "")
+                print(f"  {r['name']}: {mark}\n    {r['latex']}")
+                for d in r["definitions"]:
+                    print(f"    where ({'✓' if d['verified'] else '✗'}): {d['latex']}")
+                for key in ("words_to_check", "hidden_conversions", "junk_values", "not_translated"):
+                    for x in r[key]:
+                        print(f"    [{key}] {x}")
+    if any_error:
+        return 2
+    return 0 if all_ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

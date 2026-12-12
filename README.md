@@ -7,8 +7,11 @@ mathematician who does not read Lean can check what a formal statement says, for
 written by an AI. No AI is involved, and you do not have to trust the code that writes the maths:
 Lean checks every paper form before it is marked ✓.
 
-**Try it without installing anything:** <https://yanghangai.github.io/lean2tex/>. Paste your file, and the free
-[Lean web editor](https://live.lean-lang.org) opens with lean2tex loaded.
+**Try it without installing anything:** <https://yanghangai.github.io/lean2tex/>, a Lean → LaTeX translator
+page. Paste your file; it runs in the free [Lean web editor](https://live.lean-lang.org) with lean2tex loaded.
+
+**For coding agents:** a command-line tool with JSON output, LaTeX → Lean, and a check for LaTeX
+written by an agent. See [For coding agents](#for-coding-agents).
 
 ```lean
 /-- p and p + 2 are both prime -/
@@ -99,12 +102,50 @@ lean2tex is tested with Lean `v4.37.0-rc2` and Mathlib at the same tag. The
 [web editor](https://live.lean-lang.org) runs the newest Mathlib, and a Mathlib rename can break
 it there until it is updated: please open an issue if it does.
 
+## For coding agents
+
+`scripts/lean2tex` runs the same print, read back and check from the command line and prints JSON,
+so an agent (Claude Code, Codex, Cursor, …) can use LaTeX statements it knows are faithful. Inside a
+project that requires lean2tex (above), after `lake build Lean2Tex`:
+
+```sh
+L2T=.lake/packages/lean2tex/scripts/lean2tex
+
+python3 $L2T File.lean                         # Lean → LaTeX, every theorem in the file
+python3 $L2T File.lean --name my_thm --format tex
+python3 $L2T --module Mathlib --name Nat.Prime.two_le
+python3 $L2T read '\forall x \in \mathbb{R}:\ 0 \le x \Rightarrow \sqrt{x}^{2} = x'
+                                               # LaTeX → Lean: ∀ (x : ℝ), 0 ≤ x → √x ^ 2 = x
+python3 $L2T check File.lean --name my_thm --latex '…'
+                                               # does this LaTeX say exactly my_thm?
+```
+
+Each theorem comes back as
+
+```json
+{"name": "sq_four", "lean": "sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2",
+ "latex": "\\forall x \\in \\mathbb{R}:\\ \\bigl(0 \\le x \\Rightarrow x^{2} = 4\\bigr) \\iff x = 2",
+ "verified": true, "why_not_verified": null, "lean_read_back": "…", "definitions": [],
+ "words_to_check": [], "hidden_conversions": [], "junk_values": [], "not_translated": []}
+```
+
+Exit code 0 means all verified, 1 some not verified, 2 a Lean or usage error.
+
+To teach an agent to use it, give it [`skills/lean2tex/SKILL.md`](skills/lean2tex/SKILL.md): it is a
+Claude Code skill (copy the folder to `~/.claude/skills/` or your project's `.claude/skills/`) and plain
+instructions for any other agent (point your `AGENTS.md` at it). The main rule it gives the agent:
+use `latex` only when `verified` is true, and run `check` on any LaTeX it writes itself.
+
+The same JSON is available inside Lean: `#paper_json`, `#paper_check_json name "latex"`,
+`#paper_read_json "latex"`.
+
 ### Tests
 
 ```
 lake build
 lake env lean test/Practice.lean   # 20 theorems, all ✓
 lake env lean test/Planted.lean    # 18 planted mistakes, all refused (errors otherwise)
+python3 test/make_site_data.py     # the 17 example files through the command line, all verified
 ```
 
 ## Limits
