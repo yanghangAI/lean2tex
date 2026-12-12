@@ -1,0 +1,18 @@
+name = "lean2tex"
+version = "0.1.0"
+keywords = ["math", "LaTeX", "informalization"]
+license = "Apache-2.0"
+defaultTargets = ["Lean2Tex"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0-rc2"
+
+[[lean_lib]]
+name = "Lean2Tex"
+globs = ["Lean2Tex.*"]

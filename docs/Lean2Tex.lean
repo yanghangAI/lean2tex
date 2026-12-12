@@ -1,0 +1,1342 @@
+import Mathlib
+
+/-!
+# lean2tex: a Lean statement as textbook maths, checked by Lean
+
+`#paper name` shows the statement of a theorem as typeset maths (its "paper form"),
+and `#paper` alone does every theorem in the file. No AI is involved, and you do
+not have to trust the code that writes the maths:
+
+1. the printer writes the paper form by fixed rules (not trusted);
+2. a separate reader turns the paper form back into Lean, one symbol at a time
+   (its table is below, at "The reader");
+3. Lean checks that what the reader read is the same statement as yours.
+
+Only paper forms that pass are marked ✓. What you trust: Lean, and the reader's
+symbol table. The meaning of each symbol, junk values included, is proved in
+`Lean2Tex/Facts.lean`.
+
+Only what can be checked this way is translated: logic, variables and types,
+numbers, arithmetic, relations, and a small table of notation. Every other name
+stays as its Lean name, in typewriter type: what Mathlib means by it is for you
+to check (hover it). Definitions made in the same file are unfolded below the
+paper form and checked the same way.
+
+How to read a paper form:
+* a quantifier reaches to the end of the line; `∀ x ∈ ℝ ∃ y ∈ ℝ:` is a run;
+  `∀ ε > 0` and `[a, b]` are over ℝ unless another type is written;
+* `P, Q ⇒ R` means P and Q imply R (Lean's `P → Q → R`);
+* a statement inside another one gets brackets;
+* on ℕ, `⌊a/b⌋` is Lean's `a / b` and `a ∸ b` (dot minus) is Lean's `a - b`;
+  a fraction and a plain minus are never ℕ's.
+
+Source, docs and license (Apache-2.0): https://github.com/yanghangAI/lean2tex
+-/
+
+/-! ## The paper's own operations
+
+The reader maps a paper symbol to one of these where Lean's own symbol could mean
+something a paper would not. Each accepts only the types where the paper meaning
+holds: a plain minus is never ℕ's subtraction, a fraction never ℕ's division. -/
+
+namespace Lean2Tex.Paper
+
+/-- paper `a - b`: subtraction in an additive group (never ℕ's, which stops at 0) -/
+abbrev sub {α : Type*} [AddGroup α] (a b : α) : α := a - b
+/-- paper `a ∸ b` (dot minus): Lean's subtraction on ℕ -/
+abbrev nsub (a b : ℕ) : ℕ := a - b
+/-- paper `a/b` (a fraction): division in a division ring such as ℚ, ℝ, ℂ -/
+abbrev div {α : Type*} [DivisionRing α] (a b : α) : α := a / b
+/-- paper `⌊a/b⌋`: Lean's division on ℕ -/
+abbrev ndiv (a b : ℕ) : ℕ := a / b
+/-- paper `a div b`: Lean's division on ℤ -/
+abbrev idiv (a b : ℤ) : ℤ := a / b
+
+end Lean2Tex.Paper
+
+/-! ## The printer (not trusted: every paper form it writes is checked) -/
+
+namespace Lean2Tex.Print
+
+open Lean Meta Elab Command
+
+structure St where
+  words : Array String := #[]
+  junk : Array String := #[]
+  casts : Array String := #[]
+  raw : Array String := #[]
+  defs : Array Name := #[]
+
+abbrev M := StateT St MetaM
+
+private def pushU (a : Array String) (s : String) : Array String :=
+  if a.contains s then a else a.push s
+
+def noteWord (s : String) : M Unit := modify fun st => { st with words := pushU st.words s }
+def noteJunk (s : String) : M Unit := modify fun st => { st with junk := pushU st.junk s }
+def noteCast (s : String) : M Unit := modify fun st => { st with casts := pushU st.casts s }
+def noteRaw (s : String) : M Unit := modify fun st => { st with raw := pushU st.raw s }
+def noteDef (n : Name) : M Unit := modify fun st =>
+  if st.defs.contains n then st else { st with defs := st.defs.push n }
+
+/-- A rendered piece: LaTeX, its precedence (higher binds tighter), and whether
+it is a logic compound (quantifier or connective). -/
+structure R where
+  s : String
+  p : Nat
+  logic : Bool := false
+
+def atom (s : String) : R := { s, p := 100 }
+
+def paren (r : R) : String :=
+  if r.logic then "\\bigl(" ++ r.s ++ "\\bigr)" else "\\left(" ++ r.s ++ "\\right)"
+
+def need (r : R) (n : Nat) : String := if r.p < n then paren r else r.s
+
+/-- binary logic connective: ↔ (10), ∨ (30), ∧ (35) -/
+def binaryLogic (r : R) : Bool := r.logic && 10 ≤ r.p && r.p < 40
+
+def greek : List (Char × String) :=
+  [('α', "\\alpha"), ('β', "\\beta"), ('γ', "\\gamma"), ('δ', "\\delta"),
+   ('ε', "\\varepsilon"), ('ζ', "\\zeta"), ('η', "\\eta"), ('θ', "\\theta"),
+   ('ι', "\\iota"), ('κ', "\\kappa"), ('λ', "\\lambda"), ('μ', "\\mu"), ('ν', "\\nu"),
+   ('ξ', "\\xi"), ('ρ', "\\rho"), ('σ', "\\sigma"), ('τ', "\\tau"),
+   ('φ', "\\varphi"), ('χ', "\\chi"), ('ψ', "\\psi"), ('ω', "\\omega"),
+   ('Γ', "\\Gamma"), ('Δ', "\\Delta"), ('Σ', "\\Sigma"), ('Ω', "\\Omega")]
+
+def subDigit (c : Char) : Option Char :=
+  if '₀' ≤ c && c ≤ '₉' then some (Char.ofNat (c.toNat - '₀'.toNat + '0'.toNat)) else none
+
+def escTeX (s : String) : String :=
+  s.foldl (fun acc c => acc ++ match c with
+    | '_' => "\\_" | '#' => "\\#" | '%' => "\\%" | '&' => "\\&" | '$' => "\\$"
+    | '{' => "\\{" | '}' => "\\}" | '^' => "\\^{}" | '~' => "\\~{}"
+    | '\\' => "\\backslash{}"
+    | c => c.toString) ""
+
+/-- A variable's name as LaTeX: `ε` → `\varepsilon`, `x₁` → `x_{1}`, `hx` → `\mathit{hx}`. -/
+def varTeX (n : Name) : String := Id.run do
+  let s := n.eraseMacroScopes.toString (escape := false)
+  let mut base := ""
+  let mut letters := 0
+  let mut sub := ""
+  let mut primes := ""
+  let mut afterMacro := false
+  for c in s.toList do
+    if afterMacro && c.isAlpha then base := base ++ " "
+    afterMacro := false
+    if let some d := subDigit c then
+      sub := sub.push d
+    else if c == '\'' then
+      primes := primes ++ "'"
+    else if let some (_, g) := greek.find? (·.1 == c) then
+      base := base ++ g
+      afterMacro := true
+      letters := letters + 1
+    else if c == '_' then
+      base := base ++ "\\_"
+      letters := letters + 1
+    else
+      base := base.push c
+      letters := letters + 1
+  let b := if letters > 1 then "\\mathit{" ++ base ++ "}" else base
+  let sb := if sub.isEmpty then "" else "_{" ++ sub ++ "}"
+  return b ++ sb ++ primes
+
+/-- A Lean name kept as it is, in typewriter type. -/
+def nameTeX (n : Name) : String :=
+  -- `{.}`: a dot without the space maths typesetting puts after punctuation
+  "\\mathtt{" ++ (escTeX (n.toString (escape := false))).replace "." "{.}" ++ "}"
+
+/-- The explicit arguments of an application (the ones you write), leaving out
+an optional argument that has its default value (`Summable f` has a hidden
+second argument, the way of summing, by default the usual one). -/
+def explicitArgs (e : Expr) : MetaM (Array Expr) := do
+  let fn := e.getAppFn
+  let args := e.getAppArgs
+  let mut ty ← inferType fn
+  let mut out := #[]
+  for i in [:args.size] do
+    if !ty.isForall then ty ← whnf ty
+    match ty with
+    | .forallE _ bt body bi =>
+      if bi.isExplicit then
+        let isDefault ← if bt.isOptParam then isDefEq bt.appArg! args[i]! else pure false
+        unless isDefault do out := out.push args[i]!
+      ty := body.instantiate1 args[i]!
+    | _ => out := out.push args[i]!
+  return out
+
+/-- Is `t` a relation with `x` on its left (`x > 0`, `x ∈ S`, ...)? Lean writes
+`∀ ε > 0, P` as `∀ ε, ε > 0 → P`, and `∃ δ > 0, P` as `∃ δ, δ > 0 ∧ P`. -/
+def isBoundRel (t x : Expr) : MetaM Bool := do
+  let some c := t.getAppFn.constName? | return false
+  if [``GT.gt, ``LT.lt, ``GE.ge, ``LE.le, ``Ne].contains c then
+    let xs ← explicitArgs t
+    return xs.size == 2 && xs[0]! == x
+  if c == ``Membership.mem then
+    let xs ← explicitArgs t
+    return xs.size == 2 && xs[1]! == x
+  return false
+
+def isNonzeroLit (e : Expr) : Bool :=
+  match e.consumeMData with
+  | .app (.app (.app (.const ``OfNat.ofNat _) _) (.lit (.natVal n))) _ => n != 0
+  | .lit (.natVal n) => n != 0
+  | _ => false
+
+def isLitOne (e : Expr) : Bool :=
+  match e.consumeMData with
+  | .app (.app (.app (.const ``OfNat.ofNat _) _) (.lit (.natVal 1))) _ => true
+  | _ => false
+
+def isConstType (t : Expr) (n : Name) : Bool := t.consumeMData.isConstOf n
+
+inductive Item where
+  /-- `∀ x ∈ D` / `∃ x ∈ D`, or with a bound: `∀ ε > 0`; dom "TYPE": a type variable -/
+  | q (all : Bool) (v : String) (dom : String) (sep : String) (bound : Option String)
+  /-- an assumption -/
+  | hyp (s : String)
+  deriving Inhabited
+
+def Item.isQ : Item → Bool | .q .. => true | _ => false
+def Item.isEx : Item → Bool | .q false .. => true | _ => false
+def Item.hypStr : Item → String | .hyp s => s | _ => ""
+
+def quantRun (qs : Array Item) : String := Id.run do
+  let mut parts : Array String := #[]
+  let mut i := 0
+  while i < qs.size do
+    match qs[i]! with
+    | .q all v dom sep bound =>
+      let sym := if all then "\\forall " else "\\exists "
+      if dom == "TYPE" then
+        parts := parts.push (sym ++ "\\text{ type } " ++ v)
+        i := i + 1
+      else match bound with
+      | some b =>
+        parts := parts.push (sym ++ b)
+        i := i + 1
+      | none =>
+        let mut vs := #[v]
+        let mut j := i + 1
+        while j < qs.size do
+          match qs[j]! with
+          | .q all' v' dom' _ none =>
+            if all' == all && dom' == dom then
+              vs := vs.push v'
+              j := j + 1
+            else break
+          | _ => break
+        parts := parts.push (sym ++ ", ".intercalate vs.toList ++ " " ++ sep ++ dom)
+        i := j
+    | _ => i := i + 1
+  return "\\ ".intercalate parts.toList
+
+def runEnd (items : Array Item) (i : Nat) (q : Bool) : Nat := Id.run do
+  let mut j := i
+  while j < items.size && items[j]!.isQ == q do j := j + 1
+  return j
+
+partial def fmtItems (items : Array Item) (i : Nat) (body : R) : String :=
+  if i < items.size then
+    if items[i]!.isQ then
+      let j := runEnd items i true
+      let run := items.extract i j
+      let rest := fmtItems items j body
+      -- after a ∃, an arrow is where readers go wrong: bracket it (∃ y: (A ⇒ B))
+      let restCompound := (j < items.size) || (binaryLogic body && body.p < 30)
+      let rest := if run.any Item.isEx && restCompound then "\\bigl(" ++ rest ++ "\\bigr)" else rest
+      quantRun run ++ ":\\ " ++ rest
+    else
+      let j := runEnd items i false
+      let hs := (items.extract i j).map Item.hypStr
+      let rest :=
+        if j == items.size then (if binaryLogic body then paren body else body.s)
+        else fmtItems items j body
+      ",\\ ".intercalate hs.toList ++ " \\Rightarrow " ++ rest
+  else body.s
+
+def finishItems (items : Array Item) (body : R) : R :=
+  if items.isEmpty then body
+  else { s := fmtItems items 0 body, p := if items[0]!.isQ then 1 else 20, logic := true }
+
+def isLocalDef (c : Name) : MetaM Bool := do
+  let env ← getEnv
+  if (env.getModuleIdxFor? c).isSome then return false
+  match env.find? c with
+  | some (.defnInfo _) => return true
+  | _ => return false
+
+mutual
+
+partial def typeTeX (t : Expr) : M String := do
+  let t ← instantiateMVars t
+  let t := t.consumeMData
+  if t.isConstOf ``Nat then return "\\mathbb{N}"
+  if t.isConstOf ``Int then return "\\mathbb{Z}"
+  if t.isConstOf ``Rat then return "\\mathbb{Q}"
+  if t.isConstOf ``Real then return "\\mathbb{R}"
+  if t.isConstOf ``Complex then return "\\mathbb{C}"
+  if t.isProp then return "\\mathrm{Prop}"
+  if let .fvar id := t then return varTeX (← id.getUserName)
+  if t.isArrow then
+    let a ← typeTeX t.bindingDomain!
+    let b ← typeTeX t.bindingBody!
+    let a := if t.bindingDomain!.isArrow then "\\left(" ++ a ++ "\\right)" else a
+    return a ++ " \\to " ++ b
+  if let .const c _ := t.getAppFn then
+    let xs ← explicitArgs t
+    noteWord ("`" ++ c.toString ++ "`: Lean name kept; hover it to check what it means")
+    if xs.isEmpty then return nameTeX c
+    return nameTeX c ++ "(" ++ (← renderArgs xs) ++ ")"
+  let f ← ppExpr t
+  noteRaw (toString f)
+  return "\\texttt{" ++ escTeX (toString f) ++ "}"
+
+partial def render (e : Expr) : M R := do
+  let e ← instantiateMVars e
+  let e := e.headBeta.consumeMData
+  match e with
+  | .fvar id => return atom (varTeX (← id.getUserName))
+  | .lit (.natVal n) => return atom (toString n)
+  | .sort _ => return atom (← typeTeX e)
+  | .forallE .. =>
+    if ← isProp e then walk e #[] else return atom (← typeTeX e)
+  | .lam n t b _ =>
+    let dom ← typeTeX t
+    withLocalDeclD n t fun x => do
+      let r ← render (b.instantiate1 x)
+      return { s := varTeX n ++ " \\in " ++ dom ++ " \\mapsto " ++ r.s, p := 5 }
+  | _ =>
+    if e.isAppOfArity ``Exists 2 then return ← walk e #[]
+    if (← isType e) && !(← isProp e) then return atom (← typeTeX e)
+    renderApp e
+
+/-- Walk a run of binders (∀, assumptions, ∃) and print it as one line. -/
+partial def walk (e : Expr) (items : Array Item) : M R := do
+  let e := (← instantiateMVars e).headBeta.consumeMData
+  match e with
+  | .forallE n t b bi =>
+    if !(← isProp e) then return finishItems items (atom (← typeTeX e))
+    let t' := t.consumeMData
+    if (← isProp t) || bi.isInstImplicit then
+      -- an assumption, or an instance such as [Group G]
+      let r ← render t
+      let h := if r.logic && r.p < 40 then paren r else r.s
+      withLocalDecl n bi t fun x => walk (b.instantiate1 x) (items.push (.hyp h))
+    else if t'.isSort then
+      let dom := if t'.isProp then "\\mathrm{Prop}" else "TYPE"
+      withLocalDecl n bi t fun x =>
+        walk (b.instantiate1 x) (items.push (.q true (varTeX n) dom "\\in " none))
+    else
+      let dom ← typeTeX t
+      let sep := if t'.isArrow then "\\colon " else "\\in "
+      withLocalDecl n bi t fun x => do
+        let b' := (b.instantiate1 x).consumeMData
+        if let .forallE _ t2 b2 _ := b' then
+          if !b2.hasLooseBVars && (← isBoundRel t2 x) then
+            if let some bnd ← boundStr t2 t dom then
+              return ← walk b2 (items.push (.q true (varTeX n) dom sep (some bnd)))
+        walk b' (items.push (.q true (varTeX n) dom sep none))
+  | _ =>
+    if e.isAppOfArity ``Exists 2 then
+      let α := e.appFn!.appArg!
+      let p := e.appArg!
+      let n := match p.consumeMData with | .lam n' .. => n' | _ => `x
+      let dom ← typeTeX α
+      let sep := if α.consumeMData.isArrow then "\\colon " else "\\in "
+      withLocalDeclD n α fun x => do
+        let body := (mkApp p x).headBeta.consumeMData
+        if body.isAppOfArity ``And 2 then
+          let t2 := body.appFn!.appArg!
+          if ← isBoundRel t2 x then
+            if let some bnd ← boundStr t2 α dom then
+              return ← walk body.appArg! (items.push (.q false (varTeX n) dom sep (some bnd)))
+        walk body (items.push (.q false (varTeX n) dom sep none))
+    else
+      return finishItems items (← render e)
+
+/-- `ε > 0` as a bound; over another type than ℝ it says which (`n > 0 in ℕ`).
+A set bound `x ∈ S` only when the reader can tell x's type from S. -/
+partial def boundStr (rel ty : Expr) (dom : String) : M (Option String) := do
+  let r ← render rel
+  if rel.isAppOf ``Membership.mem then
+    let xs ← explicitArgs rel
+    let s := xs[0]!.consumeMData
+    -- [a, b] is read as a real interval; a set-builder carries its type
+    if (s.isAppOf ``Set.Icc && isConstType ty ``Real) || s.isAppOf ``Set.ofPred then
+      return some r.s
+    return none
+  if isConstType ty ``Real then return some r.s
+  return some (r.s ++ "\\text{ in }" ++ dom)
+
+partial def renderArgs (xs : Array Expr) : M String := do
+  let rs ← xs.mapM render
+  -- a function (x ↦ …) as an argument gets its own brackets
+  return ", ".intercalate (rs.toList.map fun r => if r.p < 10 then paren r else r.s)
+
+partial def renderApp (e : Expr) : M R := do
+  let fn := e.getAppFn.consumeMData
+  let args := e.getAppArgs
+  match fn with
+  | .fvar id =>
+    let f := varTeX (← id.getUserName)
+    if args.isEmpty then return atom f
+    return atom (f ++ "(" ++ (← renderArgs args) ++ ")")
+  | .const c _ => renderConst c e args
+  | _ =>
+    let f ← ppExpr e
+    noteRaw (toString f)
+    return atom ("\\texttt{" ++ escTeX (toString f) ++ "}")
+
+partial def renderConst (c : Name) (e : Expr) (args : Array Expr) : M R := do
+  -- numerals
+  if c == ``OfNat.ofNat && args.size == 3 then
+    if let .lit (.natVal n) := args[1]!.consumeMData then return atom (toString n)
+  let xs ← explicitArgs e
+  let rel (op : String) : M R := do
+    let a ← render xs[0]!
+    let b ← render xs[1]!
+    return { s := need a 51 ++ " " ++ op ++ " " ++ need b 51, p := 50 }
+  let ty := if args.size > 0 then args[0]! else e
+  match c, xs.size with
+  | ``True, 0 => return atom "\\text{true}"
+  | ``False, 0 => return atom "\\text{false}"
+  | ``Not, 1 =>
+    let r ← render xs[0]!
+    let s := if r.p ≥ 100 || (r.logic && r.p == 40) then r.s
+      else "\\bigl(" ++ r.s ++ "\\bigr)"
+    return { s := "\\neg " ++ s, p := 40, logic := true }
+  | ``And, 2 | ``Or, 2 =>
+    -- `A ∧ B ∧ C` is `A ∧ (B ∧ C)`: print the run flat (the grouping changes nothing)
+    let mut parts : Array String := #[]
+    let mut cur := e
+    while cur.consumeMData.isAppOfArity c 2 do
+      let cur' := cur.consumeMData
+      let r ← render cur'.appFn!.appArg!
+      parts := parts.push (if r.logic then paren r else r.s)
+      cur := cur'.appArg!
+    let r ← render cur
+    parts := parts.push (if r.logic then paren r else r.s)
+    let word := if c == ``And then "\\text{ and }" else "\\text{ or }"
+    return { s := word.intercalate parts.toList, p := if c == ``And then 35 else 30, logic := true }
+  | ``Iff, 2 =>
+    let a ← render xs[0]!
+    let b ← render xs[1]!
+    let f (r : R) := if r.logic then paren r else r.s
+    return { s := f a ++ " \\iff " ++ f b, p := 10, logic := true }
+  | ``Eq, 2 => rel "="
+  | ``Ne, 2 => rel "\\neq"
+  | ``LT.lt, 2 => rel "<"
+  | ``LE.le, 2 => rel "\\le"
+  | ``GT.gt, 2 => rel ">"
+  | ``GE.ge, 2 => rel "\\ge"
+  | ``Dvd.dvd, 2 => rel "\\mid"
+  | ``HasSubset.Subset, 2 => rel "\\subseteq"
+  | ``Membership.mem, 2 =>
+    let s ← render xs[0]!
+    let a ← render xs[1]!
+    return { s := need a 51 ++ " \\in " ++ need s 51, p := 50 }
+  | ``HAdd.hAdd, 2 =>
+    let a ← render xs[0]!
+    let b ← render xs[1]!
+    return { s := need a 65 ++ " + " ++ need b 66, p := 65 }
+  | ``HSub.hSub, 2 =>
+    let a ← render xs[0]!
+    let b ← render xs[1]!
+    if isConstType ty ``Nat then
+      noteJunk "Subtraction on ℕ: $a \\mathbin{\\dot-} b$ is Lean's `a - b` on ℕ, which is $0$ when $b > a$ (so $2 \\mathbin{\\dot-} 5 = 0$)."
+      return { s := need a 65 ++ " \\mathbin{\\dot-} " ++ need b 66, p := 65 }
+    return { s := need a 65 ++ " - " ++ need b 66, p := 65 }
+  | ``HMul.hMul, 2 =>
+    let a ← render xs[0]!
+    let b ← render xs[1]!
+    let bs := need b 71
+    let juxt := a.s.all Char.isDigit && a.s.length > 0 &&
+      (bs.front.isAlpha || bs.startsWith "\\left(")
+    return { s := need a 70 ++ (if juxt then " " else " \\cdot ") ++ bs, p := 70 }
+  | ``HDiv.hDiv, 2 =>
+    let a ← render xs[0]!
+    let b ← render xs[1]!
+    if isConstType ty ``Nat then
+      noteJunk "Division on ℕ: $\\lfloor a/b \\rfloor$ is Lean's `a / b` on ℕ: it rounds down ($1/2 = 0$), and $a/0 = 0$."
+      return atom ("\\left\\lfloor \\frac{" ++ a.s ++ "}{" ++ b.s ++ "} \\right\\rfloor")
+    if isConstType ty ``Int then
+      noteJunk "Division on ℤ: $a \\mathbin{\\mathrm{div}} b$ is Lean's `a / b` on ℤ: it rounds (so $1/2 = 0$), and $a/0 = 0$."
+      return { s := need a 70 ++ " \\mathbin{\\mathrm{div}} " ++ need b 71, p := 70 }
+    if !isNonzeroLit xs[1]! then
+      noteJunk "Division: Lean's $x/0$ is $0$. Check what happens where a denominator is $0$."
+    return { s := "\\frac{" ++ a.s ++ "}{" ++ b.s ++ "}", p := 79 }
+  | ``HMod.hMod, 2 =>
+    let a ← render xs[0]!
+    let b ← render xs[1]!
+    if !isNonzeroLit xs[1]! then
+      noteJunk "Remainder: Lean's $n \\bmod 0$ is $n$."
+    return { s := need a 70 ++ " \\bmod " ++ need b 71, p := 70 }
+  | ``HPow.hPow, 2 =>
+    let a ← render xs[0]!
+    let b ← render xs[1]!
+    if args.size > 1 && isConstType args[1]! ``Real && isConstType ty ``Real then
+      noteJunk "Real powers: for $x < 0$, Lean's $x^y$ with $y \\in \\mathbb{R}$ is a junk value (not the real root you may expect)."
+    return { s := need a 81 ++ "^{" ++ b.s ++ "}", p := 80 }
+  | ``Neg.neg, 1 =>
+    let a ← render xs[0]!
+    return { s := "-" ++ need a 76, p := 75 }
+  | ``Inv.inv, 1 =>
+    let a ← render xs[0]!
+    noteJunk "Inverse: Lean's $0^{-1}$ is $0$."
+    return { s := need a 81 ++ "^{-1}", p := 80 }
+  | ``abs, 1 =>
+    let a ← render xs[0]!
+    return atom ("\\lvert " ++ a.s ++ " \\rvert")
+  | ``Nat.factorial, 1 =>
+    let a ← render xs[0]!
+    return { s := need a 100 ++ "!", p := 90 }
+  | ``Nat.cast, 1 | ``Int.cast, 1 | ``Rat.cast, 1 =>
+    let a ← render xs[0]!
+    let src ← typeTeX (← inferType xs[0]!)
+    let tgt ← typeTeX (← inferType e)
+    noteCast ("$" ++ a.s ++ "$ is turned from $" ++ src ++ "$ into $" ++ tgt ++ "$ (Lean's print shows `↑` or a type ascription there).")
+    return a
+  | ``Finset.sum, 2 =>
+    let s := xs[0]!
+    let f := xs[1]!
+    let n := match f.consumeMData with | .lam n .. => n | _ => `i
+    let ity := (← inferType s).consumeMData.appArg!
+    withLocalDeclD n ity fun i => do
+      let body ← render (mkApp f i).headBeta
+      let s' := s.consumeMData
+      let sub ← if s'.isAppOfArity ``Finset.range 1 then do
+          let k := s'.appArg!.consumeMData
+          -- `range (k + 1)` = {0, …, k}; `range n` = {0, …, n - 1}
+          let top ← if k.isAppOfArity ``HAdd.hAdd 6 && isLitOne k.appArg! then
+              pure (← render k.appFn!.appArg!).s
+            else
+              let r ← render k
+              pure ((if r.p ≥ 100 then r.s else "\\left(" ++ r.s ++ "\\right)") ++ " - 1")
+          pure ("_{" ++ varTeX n ++ "=0}^{" ++ top ++ "}")
+        else do
+          let r ← render s
+          pure ("_{" ++ varTeX n ++ " \\in " ++ r.s ++ "}")
+      return { s := "\\sum" ++ sub ++ " " ++ need body 70, p := 64 }
+  | ``Set.ofPred, 1 =>
+    let p := xs[0]!
+    let n := match p.consumeMData with | .lam n .. => n | _ => `x
+    let α ← match (← inferType p).consumeMData with
+      | .forallE _ t _ _ => pure t
+      | _ => inferType p
+    let dom ← typeTeX α
+    withLocalDeclD n α fun x => do
+      let body ← render (mkApp p x).headBeta
+      return atom ("\\{" ++ varTeX n ++ " \\in " ++ dom ++ " : " ++ body.s ++ "\\}")
+  | ``Singleton.singleton, 1 =>
+    let a ← render xs[0]!
+    return atom ("\\{" ++ a.s ++ "\\}")
+  | ``Insert.insert, 2 =>
+    let a ← render xs[0]!
+    let s ← render xs[1]!
+    if s.s.startsWith "\\{" && !s.s.contains ':' then
+      return atom ("\\{" ++ a.s ++ ", " ++ (s.s.drop 2).toString)
+    return { s := "\\{" ++ a.s ++ "\\} \\cup " ++ need s 66, p := 65 }
+  | ``Set.Icc, 2 =>
+    if isConstType ty ``Real then
+      return atom ("[" ++ (← renderArgs xs) ++ "]")
+    word c xs
+  | ``Real.sqrt, 1 =>
+    noteJunk "Square root: Lean's $\\sqrt{x}$ is $0$ for $x < 0$."
+    let r ← render xs[0]!
+    return atom ("\\sqrt{" ++ r.s ++ "}")
+  | ``Real.log, 1 =>
+    noteJunk "Log: Lean's $\\log 0 = 0$, and $\\log x = \\log \\lvert x \\rvert$ for $x < 0$."
+    let r ← render xs[0]!
+    return { s := "\\log " ++ need r 100, p := 90 }
+  | ``Real.exp, 1 =>
+    let r ← render xs[0]!
+    return { s := "\\exp " ++ need r 100, p := 90 }
+  | ``Real.pi, 0 => return atom "\\pi"
+  | ``deriv, 2 =>
+    if xs[0]!.consumeMData.isFVar then
+      noteJunk "Derivative: Lean's $f'(x)$ (`deriv f x`) is $0$ where $f$ is not differentiable at $x$."
+      let f ← render xs[0]!
+      let x ← render xs[1]!
+      return atom (f.s ++ "'(" ++ x.s ++ ")")
+    word c xs
+  | _, _ => word c xs
+
+/-- Any other name: kept as its Lean name, in typewriter type. -/
+partial def word (c : Name) (xs : Array Expr) : M R := do
+  if ← isLocalDef c then
+    noteDef c
+  else
+    noteWord ("`" ++ c.toString ++ "`: Lean name kept; hover it to check what it means")
+  if xs.isEmpty then return atom (nameTeX c)
+  return atom (nameTeX c ++ "(" ++ (← renderArgs xs) ++ ")")
+
+end
+
+/-- A definition made in this file: its variables, their types, its body (all LaTeX),
+whether it is a statement, and its name. -/
+def defForm (n : Name) : M (Option (Array String × Array String × String × Bool × String)) := do
+  let ci ← getConstInfo n
+  let some v := ci.value? | return none
+  lambdaTelescope v fun xs body => do
+    let mut vs := #[]
+    let mut tys := #[]
+    for x in xs do
+      vs := vs.push (varTeX (← x.fvarId!.getUserName))
+      tys := tys.push (← typeTeX (← inferType x))
+    let r ← render body
+    return some (vs, tys, r.s, ← isProp body, nameTeX n)
+
+end Lean2Tex.Print
+
+/-! ## The reader: a paper form back to Lean (trusted, with Lean itself)
+
+Separate code from the printer above. It reads the LaTeX one symbol at a time by
+the fixed table below and writes Lean source; it never guesses: anything outside
+its grammar is an error, and the paper form is then reported as not verified.
+
+  \forall x, y \in T: P      ∀ x : T, ∀ y : T, P       (a quantifier reaches to the end)
+  \exists x \in T: P         ∃ x : T, P
+  \forall \text{ type } G: P  ∀ G : Type _, P
+  \forall x \in S: P  (S = [a,b] or {..})       ∀ x ∈ S, P        (∃ likewise)
+  \forall x > c: P   (also <, \ge, \le, \neq)   ∀ x : ℝ, x > c → P   (∃: x > c ∧ P)
+  \forall x > c \text{ in } T: P                ∀ x : T, x > c → P
+  f \colon A \to B           f : A → B
+  P_1,\ P_2 \Rightarrow Q    ∀ (_ : P_1), ∀ (_ : P_2), Q   (P_1 and P_2 imply Q)
+  \iff, \text{ and }, \text{ or }, \neg       ↔ ∧ ∨ ¬   (and/or never mixed without brackets)
+  \bigl( \bigr), \left( \right)              brackets
+  = \neq < > \le \ge \mid \in \subseteq      = ≠ < > ≤ ≥ ∣ ∈ ⊆
+  + \cdot, 2x, a^{b}, a^{-1}, -a, n!         + * * ^ ⁻¹ - Nat.factorial
+  a - b                      Lean2Tex.Paper.sub   (additive groups only: never ℕ)
+  a \mathbin{\dot-} b        Lean2Tex.Paper.nsub  (ℕ, stops at 0)
+  \frac{a}{b}                Lean2Tex.Paper.div   (division rings only: never ℕ, ℤ)
+  \lfloor \frac{a}{b} \rfloor  Lean2Tex.Paper.ndiv  (ℕ)
+  a \mathbin{\mathrm{div}} b   Lean2Tex.Paper.idiv  (ℤ)
+  a \bmod b                  a % b
+  \lvert a \rvert, \sqrt{a}, \log a, \exp a, \pi    abs, Real.sqrt, Real.log, Real.exp, Real.pi
+  f(a, b), f'(a)             f a b, deriv f a
+  \sum_{i=0}^{k} t           ∑ i ∈ Finset.range (k + 1), t    (top k - 1: range k)
+  \sum_{i \in S} t           ∑ i ∈ S, t
+  \{x \in T : P\}, \{a, b\}  {x : T | P}, {a, b}
+  [a, b]                     (Set.Icc a b : Set ℝ)
+  x \in T \mapsto t          fun x : T => t
+  \mathbb{N,Z,Q,R,C}, \mathrm{Prop}, A \to B        the types
+  \mathtt{Nat{.}Prime}(a, b)  Nat.Prime a b   (a Lean name, kept as it is)
+  \texttt{…}                 the Lean text inside, as it is
+  \text{true}, \text{false}  True, False
+  x, \varepsilon, x_{1}, x', \mathit{hx}            x, ε, x₁, x', hx
+-/
+
+namespace Lean2Tex.Read
+
+structure Tok where
+  kind : String
+  val : String
+  deriving Inhabited, BEq
+
+def greekR : List (String × String) :=
+  [("alpha", "α"), ("beta", "β"), ("gamma", "γ"), ("delta", "δ"), ("varepsilon", "ε"),
+   ("epsilon", "ε"), ("zeta", "ζ"), ("eta", "η"), ("theta", "θ"), ("iota", "ι"),
+   ("kappa", "κ"), ("lambda", "λ"), ("mu", "μ"), ("nu", "ν"), ("xi", "ξ"), ("rho", "ρ"),
+   ("sigma", "σ"), ("tau", "τ"), ("varphi", "φ"), ("phi", "φ"), ("chi", "χ"),
+   ("psi", "ψ"), ("omega", "ω"), ("Gamma", "Γ"), ("Delta", "Δ"), ("Sigma", "Σ"),
+   ("Omega", "Ω")]
+
+def bbR : List (String × String) :=
+  [("N", "ℕ"), ("Z", "ℤ"), ("Q", "ℚ"), ("R", "ℝ"), ("C", "ℂ")]
+
+def relsR : List (String × String) :=
+  [("=", "="), ("<", "<"), (">", ">"), ("\\le", "≤"), ("\\ge", "≥"), ("\\neq", "≠"),
+   ("\\mid", "∣"), ("\\in", "∈"), ("\\subseteq", "⊆")]
+
+def boundRelsR : List String := ["<", ">", "\\le", "\\ge", "\\neq"]
+
+def subDigits : List Char := ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉']
+
+def ofChars (cs : List Char) : String := cs.foldl (·.push ·) ""
+
+/-- The content of a `{…}` group (after its `{`), and what follows its `}`. -/
+partial def bracedGroup (cs : List Char) (depth : Nat := 0) (acc : String := "") :
+    Option (String × List Char) :=
+  match cs with
+  | [] => none
+  | '\\' :: c :: rest => bracedGroup rest depth ((acc.push '\\').push c)
+  | '{' :: rest => bracedGroup rest (depth + 1) (acc.push '{')
+  | '}' :: rest => if depth == 0 then some (acc, rest) else bracedGroup rest (depth - 1) (acc.push '}')
+  | c :: rest => bracedGroup rest depth (acc.push c)
+
+def fixedToks : List (String × String) :=
+  [(",\\ ", "HYPSEP"), ("\\left\\lfloor", "LFLOOR"), ("\\right\\rfloor", "RFLOOR"),
+   ("\\left(", "LP"), ("\\right)", "RP"), ("\\bigl(", "BLP"), ("\\bigr)", "BRP"),
+   ("\\mathbin{\\dot-}", "DOTMINUS"), ("\\mathbin{\\mathrm{div}}", "IDIV"),
+   ("\\{", "LBRACE"), ("\\}", "RBRACE")]
+
+def groupToks : List (String × String) :=
+  [("\\mathtt{", "TT"), ("\\texttt{", "RAW"), ("\\mathit{", "IT"), ("\\mathbb{", "BB"),
+   ("\\mathrm{", "RM"), ("\\text{", "TEXT")]
+
+def skipToks : List String := ["\\ ", "\\;", "\\,", "\\qquad", "\\quad"]
+
+partial def tokenize (cs : List Char) (acc : Array Tok := #[]) : Except String (Array Tok) := do
+  if cs.isEmpty then return acc
+  let starts (p : String) : Bool := cs.take p.length == p.toList
+  for (p, k) in fixedToks do
+    if starts p then return ← tokenize (cs.drop p.length) (acc.push ⟨k, p⟩)
+  for (p, k) in groupToks do
+    if starts p then
+      match bracedGroup (cs.drop p.length) with
+      | some (c, rest) => return ← tokenize rest (acc.push ⟨k, c⟩)
+      | none => throw "a { without its }"
+  for p in skipToks do
+    if starts p then return ← tokenize (cs.drop p.length) acc
+  match cs with
+  | [] => return acc
+  | c :: rest =>
+    if c.isWhitespace then tokenize rest acc
+    else if c == '\\' then
+      let name := rest.takeWhile Char.isAlpha
+      if name.isEmpty then throw "an unknown symbol after \\"
+      tokenize (rest.drop name.length) (acc.push ⟨"MACRO", "\\" ++ ofChars name⟩)
+    else if c.isDigit then
+      let ds := cs.takeWhile Char.isDigit
+      tokenize (cs.drop ds.length) (acc.push ⟨"NUM", ofChars ds⟩)
+    else if c.isAlpha then tokenize rest (acc.push ⟨"LETTER", c.toString⟩)
+    else if "{}()[]^_,:=<>+-!'".contains c then tokenize rest (acc.push ⟨"SYM", c.toString⟩)
+    else throw s!"an unknown symbol {c}"
+
+/-- Undo the printer's escaping inside `\mathtt{…}` and `\texttt{…}`. -/
+partial def unescape (s : String) : String :=
+  let s := (((s.replace "{.}" ".").replace "\\^{}" "^").replace "\\~{}" "~").replace "\\backslash{}" "\\"
+  go s.toList ""
+where
+  go : List Char → String → String
+    | '\\' :: c :: rest, acc => go rest (acc.push c)
+    | c :: rest, acc => go rest (acc.push c)
+    | [], acc => acc
+
+abbrev P := ReaderT (Array Tok) (StateT Nat (Except String))
+
+def peekAt (k : Nat := 0) : P Tok := do
+  return (← read).getD ((← get) + k) ⟨"END", ""⟩
+
+def atK (kind : String) (val : Option String := none) (k : Nat := 0) : P Bool := do
+  let t ← peekAt k
+  return t.kind == kind && (val.isNone || val == some t.val)
+
+def adv : P Tok := do
+  let t ← peekAt
+  if t.kind == "END" then throw "unexpected end"
+  modify (· + 1)
+  return t
+
+def expect (kind : String) (val : Option String := none) : P Unit := do
+  unless ← atK kind val do throw s!"expected {val.getD kind}, found '{(← peekAt).val}'"
+  discard adv
+
+def isRel (t : Tok) : Bool := (t.kind == "SYM" || t.kind == "MACRO") && (relsR.lookup t.val).isSome
+
+def isStop : P Bool := do
+  return (← atK "SYM" ",") || (← atK "SYM" ")") || (← atK "RP") || (← atK "BRP") ||
+    (← atK "RBRACE") || (← atK "END")
+
+def done : P Unit := do
+  unless ← atK "END" do throw s!"left over: '{(← peekAt).val}'"
+
+def lb := "{"
+def rb := "}"
+
+mutual
+
+partial def stmt : P String := do
+  if (← atK "MACRO" "\\forall") || (← atK "MACRO" "\\exists") then
+    let bs ← quantRun
+    expect "SYM" ":"
+    let body ← stmt
+    return bs.foldr (fun b acc => b acc) body
+  let mut hyps := #[← iff]
+  while ← atK "HYPSEP" do
+    discard adv
+    hyps := hyps.push (← iff)
+  if ← atK "MACRO" "\\Rightarrow" then
+    discard adv
+    let concl ← stmt
+    return String.join (hyps.toList.map fun h => "∀ (_ : " ++ h ++ "), ") ++ "(" ++ concl ++ ")"
+  if hyps.size > 1 then throw "a list of statements with no ⇒ after it"
+  return hyps[0]!
+
+partial def quantRun : P (Array (String → String)) := do
+  let mut bs : Array (String → String) := #[]
+  while (← atK "MACRO" "\\forall") || (← atK "MACRO" "\\exists") do
+    let all := (← adv).val == "\\forall"
+    let q := if all then "∀" else "∃"
+    if ← atK "TEXT" " type " then
+      discard adv
+      let v ← var
+      bs := bs.push fun b => q ++ " " ++ v ++ " : Type _, " ++ b
+      continue
+    let mut vs := #[← var]
+    while ← atK "SYM" "," do
+      discard adv
+      vs := vs.push (← var)
+    if ← atK "MACRO" "\\colon" then
+      discard adv
+      let ty ← type_
+      for v in vs do bs := bs.push fun b => q ++ " " ++ v ++ " : " ++ ty ++ ", " ++ b
+    else if ← atK "MACRO" "\\in" then
+      discard adv
+      if (← atK "SYM" "[") || (← atK "LBRACE") then
+        if vs.size != 1 then throw "several variables in one set bound"
+        let s ← primary
+        let v := vs[0]!
+        bs := bs.push fun b => q ++ " " ++ v ++ " ∈ " ++ s ++ ", " ++ b
+      else
+        let ty ← type_
+        for v in vs do bs := bs.push fun b => q ++ " " ++ v ++ " : " ++ ty ++ ", " ++ b
+    else
+      let t ← peekAt
+      unless (t.kind == "SYM" || t.kind == "MACRO") && boundRelsR.contains t.val do
+        throw s!"a quantifier without a domain, at '{t.val}'"
+      if vs.size != 1 then throw "several variables in one bound"
+      discard adv
+      let op := (relsR.lookup t.val).getD "?"
+      let c ← term
+      let mut ty := "ℝ"
+      if ← atK "TEXT" " in " then
+        discard adv
+        ty ← type_
+      let v := vs[0]!
+      if all then
+        bs := bs.push fun b => "∀ " ++ v ++ " : " ++ ty ++ ", " ++ v ++ " " ++ op ++ " (" ++ c ++ ") → " ++ b
+      else
+        bs := bs.push fun b => "∃ " ++ v ++ " : " ++ ty ++ ", " ++ v ++ " " ++ op ++ " (" ++ c ++ ") ∧ " ++ b
+  return bs
+
+partial def iff : P String := do
+  let a ← orP
+  if ← atK "MACRO" "\\iff" then
+    discard adv
+    let b ← orP
+    if ← atK "MACRO" "\\iff" then throw "two ⇔ in a row without brackets"
+    return "((" ++ a ++ ") ↔ (" ++ b ++ "))"
+  return a
+
+partial def orP : P String := do
+  let (a, aAnd) ← andP
+  let mut parts := #[a]
+  let mut anyAnd := aAnd
+  while ← atK "TEXT" " or " do
+    discard adv
+    let (p, pAnd) ← andP
+    parts := parts.push p
+    anyAnd := anyAnd || pAnd
+  if parts.size == 1 then return a
+  if anyAnd then throw "'and' and 'or' mixed without brackets"
+  return "(" ++ " ∨ ".intercalate (parts.toList.map fun p => "(" ++ p ++ ")") ++ ")"
+
+partial def andP : P (String × Bool) := do
+  let mut parts := #[← unary]
+  while ← atK "TEXT" " and " do
+    discard adv
+    parts := parts.push (← unary)
+  if parts.size == 1 then return (parts[0]!, false)
+  return ("(" ++ " ∧ ".intercalate (parts.toList.map fun p => "(" ++ p ++ ")") ++ ")", true)
+
+partial def unary : P String := do
+  if ← atK "MACRO" "\\neg" then
+    discard adv
+    return "(¬ (" ++ (← unary) ++ "))"
+  if ← atK "BLP" then
+    discard adv
+    let s ← stmt
+    expect "BRP"
+    return "(" ++ s ++ ")"
+  let left ← term
+  let t ← peekAt
+  if isRel t then
+    discard adv
+    let right ← term
+    if isRel (← peekAt) then throw "a chain of relations"
+    return "((" ++ left ++ ") " ++ (relsR.lookup t.val).getD "?" ++ " (" ++ right ++ "))"
+  return left
+
+partial def term : P String := do
+  let mut left ← if ← atK "SYM" "-" then do
+      discard adv
+      pure ("(-(" ++ (← mul) ++ "))")
+    else mul
+  repeat
+    if ← atK "SYM" "+" then
+      discard adv
+      left := "(" ++ left ++ " + " ++ (← mul) ++ ")"
+    else if ← atK "SYM" "-" then
+      discard adv
+      left := "(Lean2Tex.Paper.sub (" ++ left ++ ") (" ++ (← mul) ++ "))"
+    else if ← atK "DOTMINUS" then
+      discard adv
+      left := "(Lean2Tex.Paper.nsub (" ++ left ++ ") (" ++ (← mul) ++ "))"
+    else break
+  return left
+
+partial def mul : P String := do
+  let first ← peekAt
+  let mut left ← power
+  repeat
+    if ← atK "MACRO" "\\cdot" then
+      discard adv
+      left := "(" ++ left ++ " * " ++ (← power) ++ ")"
+    else if ← atK "MACRO" "\\bmod" then
+      discard adv
+      left := "(" ++ left ++ " % " ++ (← power) ++ ")"
+    else if ← atK "IDIV" then
+      discard adv
+      left := "(Lean2Tex.Paper.idiv (" ++ left ++ ") (" ++ (← power) ++ "))"
+    else
+      let t ← peekAt
+      let startsPrimary := t.kind == "LETTER" || t.kind == "IT" || t.kind == "LP" ||
+        (t.kind == "MACRO" && (greekR.lookup (t.val.drop 1).toString).isSome)
+      if first.kind == "NUM" && left == first.val && startsPrimary then
+        left := "(" ++ left ++ " * " ++ (← power) ++ ")"     -- 2 x
+      else break
+  return left
+
+partial def power : P String := do
+  let base ← postfixP
+  if ← atK "SYM" "^" then
+    discard adv
+    expect "SYM" "{"
+    if (← atK "SYM" "-") && (← atK "NUM" "1" 1) && (← atK "SYM" "}" 2) then
+      modify (· + 3)
+      return "((" ++ base ++ ")⁻¹)"
+    let e ← term
+    expect "SYM" "}"
+    return "((" ++ base ++ ") ^ (" ++ e ++ "))"
+  return base
+
+partial def postfixP : P String := do
+  let p ← primary
+  if ← atK "SYM" "!" then
+    discard adv
+    return "(Nat.factorial (" ++ p ++ "))"
+  return p
+
+partial def var : P String := do
+  let t ← peekAt
+  let mut name ←
+    if t.kind == "LETTER" then do discard adv; pure t.val
+    else if t.kind == "IT" then do discard adv; pure (unescape t.val)
+    else if t.kind == "MACRO" then
+      match greekR.lookup (t.val.drop 1).toString with
+      | some g => do discard adv; pure g
+      | none => throw s!"expected a variable, found '{t.val}'"
+    else throw s!"expected a variable, found '{t.val}'"
+  if (← atK "SYM" "_") && (← atK "SYM" "{" 1) && (← atK "NUM" none 2) && (← atK "SYM" "}" 3) then
+    let ds := (← peekAt 2).val
+    for d in ds.toList do
+      name := name.push (subDigits.getD (d.toNat - '0'.toNat) '?')
+    modify (· + 4)
+  while (← atK "SYM" "'") && !(← atK "SYM" "(" 1) do
+    discard adv
+    name := name ++ "'"
+  return name
+
+partial def args : P (Array String) := do
+  expect "SYM" "("
+  let mut out := #[← termOrStmt]
+  while ← atK "SYM" "," do
+    discard adv
+    out := out.push (← termOrStmt)
+  expect "SYM" ")"
+  return out
+
+/-- An argument: a statement or term (for `Fact(P)`), else a type. -/
+partial def termOrStmt : P String := do
+  let save ← get
+  try
+    let s ← stmt
+    if ← isStop then return s
+  catch _ => pure ()
+  set save
+  type_
+
+partial def appArgs (f : String) : P String := do
+  let as ← args
+  return "(" ++ f ++ " " ++ " ".intercalate (as.toList.map fun a => "(" ++ a ++ ")") ++ ")"
+
+partial def primary : P String := do
+  let t ← peekAt
+  if t.kind == "NUM" then
+    discard adv
+    return t.val
+  if t.kind == "LETTER" || t.kind == "IT" ||
+      (t.kind == "MACRO" && (greekR.lookup (t.val.drop 1).toString).isSome) then
+    let v ← var
+    if (← atK "SYM" "'") && (← atK "SYM" "(" 1) then
+      discard adv
+      let as ← args
+      if as.size != 1 then throw "f' with several arguments"
+      return "(deriv " ++ v ++ " (" ++ as[0]! ++ "))"
+    if ← atK "SYM" "(" then return ← appArgs v
+    return v
+  if t.kind == "LP" then
+    discard adv
+    -- a function: x \in T \mapsto t
+    let save ← get
+    try
+      let v ← var
+      expect "MACRO" "\\in"
+      let ty ← type_
+      expect "MACRO" "\\mapsto"
+      let body ← termOrStmt
+      expect "RP"
+      return "(fun " ++ v ++ " : " ++ ty ++ " => " ++ body ++ ")"
+    catch _ => pure ()
+    set save
+    let x ← term
+    expect "RP"
+    return "(" ++ x ++ ")"
+  if t.kind == "LFLOOR" then
+    discard adv
+    expect "MACRO" "\\frac"
+    let a ← bracedTerm
+    let b ← bracedTerm
+    expect "RFLOOR"
+    return "(Lean2Tex.Paper.ndiv (" ++ a ++ ") (" ++ b ++ "))"
+  if t.kind == "MACRO" then
+    if t.val == "\\frac" then
+      discard adv
+      let a ← bracedTerm
+      let b ← bracedTerm
+      return "(Lean2Tex.Paper.div (" ++ a ++ ") (" ++ b ++ "))"
+    if t.val == "\\lvert" then
+      discard adv
+      let x ← term
+      expect "MACRO" "\\rvert"
+      return "(abs (" ++ x ++ "))"
+    if t.val == "\\sqrt" then
+      discard adv
+      return "(Real.sqrt (" ++ (← bracedTerm) ++ "))"
+    if t.val == "\\log" || t.val == "\\exp" then
+      discard adv
+      let f := if t.val == "\\log" then "Real.log" else "Real.exp"
+      return "(" ++ f ++ " (" ++ (← postfixP) ++ "))"
+    if t.val == "\\pi" then
+      discard adv
+      return "Real.pi"
+    if t.val == "\\sum" then return ← sumP
+  if t.kind == "LBRACE" then return ← setP
+  if t.kind == "SYM" && t.val == "[" then
+    discard adv
+    let a ← term
+    expect "SYM" ","
+    let b ← term
+    expect "SYM" "]"
+    return "(Set.Icc (" ++ a ++ ") (" ++ b ++ ") : Set ℝ)"
+  if t.kind == "TT" then
+    discard adv
+    let name := unescape t.val
+    if ← atK "SYM" "(" then return ← appArgs name
+    return "(" ++ name ++ ")"
+  if t.kind == "RAW" then
+    discard adv
+    return "(" ++ unescape t.val ++ ")"
+  if t.kind == "TEXT" && (t.val == "true" || t.val == "false") then
+    discard adv
+    return if t.val == "true" then "True" else "False"
+  if t.kind == "BB" || t.kind == "RM" then return ← type_
+  throw s!"cannot read '{t.val}' here"
+
+partial def bracedTerm : P String := do
+  expect "SYM" "{"
+  let x ← term
+  expect "SYM" "}"
+  return x
+
+partial def sumP : P String := do
+  expect "MACRO" "\\sum"
+  expect "SYM" "_"
+  expect "SYM" "{"
+  let v ← var
+  if ← atK "MACRO" "\\in" then
+    discard adv
+    let s ← term
+    expect "SYM" "}"
+    let body ← mul
+    return "(∑ " ++ v ++ " ∈ (" ++ s ++ "), (" ++ body ++ "))"
+  expect "SYM" "="
+  expect "NUM" "0"
+  expect "SYM" "}"
+  expect "SYM" "^"
+  expect "SYM" "{"
+  -- the top: k (range (k + 1)), or k - 1 (range k)
+  let start ← get
+  let mut depth := 0
+  while !(depth == 0 && (← atK "SYM" "}")) do
+    let tk ← adv
+    if tk == ⟨"SYM", "{"⟩ || tk.kind == "LP" || tk.kind == "BLP" || tk.kind == "LFLOOR" then
+      depth := depth + 1
+    else if tk == ⟨"SYM", "}"⟩ || tk.kind == "RP" || tk.kind == "BRP" || tk.kind == "RFLOOR" then
+      depth := depth - 1
+  let stop ← get
+  expect "SYM" "}"
+  let top := (← read).extract start stop
+  let n ←
+    if top.size ≥ 3 && top[top.size - 2]! == ⟨"SYM", "-"⟩ && top[top.size - 1]! == ⟨"NUM", "1"⟩ then
+      subTerm (top.extract 0 (top.size - 2))
+    else do
+      pure ("(" ++ (← subTerm top) ++ ") + 1")
+  let body ← mul
+  return "(∑ " ++ v ++ " ∈ Finset.range (" ++ n ++ "), (" ++ body ++ "))"
+
+partial def subTerm (toks : Array Tok) : P String := do
+  match ((do let x ← term; done; pure x : P String).run toks).run 0 with
+  | .ok (x, _) => return x
+  | .error e => throw e
+
+partial def setP : P String := do
+  expect "LBRACE"
+  let save ← get
+  try
+    let v ← var
+    expect "MACRO" "\\in"
+    let ty ← type_
+    expect "SYM" ":"
+    let p ← stmt
+    expect "RBRACE"
+    return lb ++ v ++ " : " ++ ty ++ " | " ++ p ++ rb
+  catch _ => pure ()
+  set save
+  let mut items := #[← term]
+  while ← atK "SYM" "," do
+    discard adv
+    items := items.push (← term)
+  expect "RBRACE"
+  return lb ++ ", ".intercalate (items.toList.map fun x => "(" ++ x ++ ")") ++ rb
+
+partial def type_ : P String := do
+  let a ← typeAtom
+  if ← atK "MACRO" "\\to" then
+    discard adv
+    return "(" ++ a ++ " → " ++ (← type_) ++ ")"
+  return a
+
+partial def typeAtom : P String := do
+  let t ← peekAt
+  if t.kind == "BB" then
+    discard adv
+    match bbR.lookup t.val with
+    | some b => return b
+    | none => throw s!"unknown number system {t.val}"
+  if t.kind == "RM" && t.val == "Prop" then
+    discard adv
+    return "Prop"
+  if t.kind == "LP" then
+    discard adv
+    let x ← type_
+    expect "RP"
+    return "(" ++ x ++ ")"
+  if t.kind == "TT" then
+    discard adv
+    let name := unescape t.val
+    if ← atK "SYM" "(" then return ← appArgs name
+    return name
+  if t.kind == "RAW" then
+    discard adv
+    return "(" ++ unescape t.val ++ ")"
+  var
+
+end
+
+def runP {α} (p : P α) (latex : String) : Except String α := do
+  let toks ← tokenize latex.toList
+  let (x, _) ← ((do let x ← p; done; pure x : P α).run toks).run 0
+  return x
+
+/-- The Lean statement a paper form says. -/
+def readStatement (latex : String) : Except String String := runP stmt latex
+def readType (latex : String) : Except String String := runP type_ latex
+def readVar (latex : String) : Except String String := runP var latex
+
+end Lean2Tex.Read
+
+/-! ## The check: is the read-back the same statement? (Lean decides) -/
+
+namespace Lean2Tex
+
+open Lean Meta Elab Command Term
+
+/-- Elaborate Lean source as a type; errors are errors, never `sorry`. -/
+def elabSource (src : String) : TermElabM Expr := do
+  match Parser.runParserCategory (← getEnv) `term src with
+  | .error e => throwError "Lean could not parse the read-back: {e}"
+  | .ok stx =>
+    let r ← withoutErrToSorry <| Term.withSynthesize <| Term.elabType stx
+    let r ← instantiateMVars r
+    if r.hasSyntheticSorry || r.hasSorry then throwError "the read-back did not elaborate"
+    return r
+
+/-- `none` when Lean accepts `src` as the same statement as `orig`, else why not. -/
+def checkSame (orig : Expr) (src : String) : TermElabM (Option String) := do
+  try
+    let r ← elabSource src
+    if ← withNewMCtxDepth (allowLevelAssignments := true) (isDefEq orig r) then return none
+    return some "Lean says the read-back is not the same statement"
+  catch e => return some (← e.toMessageData.toString)
+
+/-- `none` when every instance of `src` (`∀ xs, lhs ↔ rhs` or `lhs = rhs`) holds by `rfl`. -/
+def checkRfl (src : String) : TermElabM (Option String) := do
+  try
+    let r ← elabSource src
+    let ok ← forallTelescope r fun _ b => do
+      if b.isAppOfArity ``Iff 2 || b.isAppOfArity ``Eq 3 then
+        isDefEq b.appFn!.appArg! b.appArg!
+      else pure false
+    return if ok then none else some "Lean says the unfolded body is not the definition"
+  catch e => return some (← e.toMessageData.toString)
+
+structure Result where
+  name : String
+  print : String
+  paper : String
+  readback : Option String
+  why : Option String           -- none = verified
+  defs : Array (String × Option String × Option String × Option String)  -- paper, readback, why, comment
+  words : Array String
+  casts : Array String
+  junk : Array String
+  raw : Array String
+
+def verified (r : Result) : Bool := r.why.isNone && r.defs.all (·.2.2.1.isNone)
+
+/-- Print, read back, check: one theorem. -/
+def runOne (n : Name) (latexOverride : Option String := none)
+    (defBodyOverride : Option String := none) : TermElabM Result := do
+  let ci ← getConstInfo n
+  let print := toString (← PrettyPrinter.ppSignature n).fmt
+  let (r, st) ← (Print.render ci.type).run {}
+  let paper := latexOverride.getD r.s
+  -- unfold the definitions made in this file (they may name more of them)
+  let mut st := st
+  let mut defs := #[]
+  let mut i := 0
+  while i < st.defs.size do
+    let d := st.defs[i]!
+    let (j, st') ← (Print.defForm d).run st
+    st := st'
+    i := i + 1
+    defs := defs.push (d, j)
+  let orig ← inferType (← mkConstWithFreshMVarLevels n)
+  let (readback, why) ← match Read.readStatement paper with
+    | .error e => pure (none, some ("the reader could not read it: " ++ e))
+    | .ok src => do pure (some src, ← checkSame orig src)
+  let mut dres := #[]
+  for (d, j) in defs do
+    let some (vs, tys, body, isP, lhsTeX) := j | continue
+    let body := if dres.isEmpty then defBodyOverride.getD body else body
+    let form := lhsTeX ++ (if vs.isEmpty then "" else "(" ++ ", ".intercalate vs.toList ++ ")") ++
+      (if isP then " \\;:\\Longleftrightarrow\\; " else " := ") ++ body ++
+      (if vs.isEmpty then "" else "\\qquad (" ++ ",\\ ".intercalate
+        ((vs.zip tys).toList.map fun (v, t) => v ++ " \\in " ++ t) ++ ")")
+    let doc ← findDocString? (← getEnv) d
+    let rd : Except String String := do
+      let vs' ← vs.mapM Read.readVar
+      let tys' ← tys.mapM Read.readType
+      let b ← Read.readStatement body
+      let lhs := d.toString ++ String.join (vs'.toList.map (" " ++ ·))
+      let binders := String.join ((vs'.zip tys').toList.map fun (v, t) => "∀ (" ++ v ++ " : " ++ t ++ "), ")
+      pure (binders ++ "((" ++ lhs ++ ") " ++ (if isP then "↔" else "=") ++ " (" ++ b ++ "))")
+    match rd with
+    | .error e => dres := dres.push (form, none, some ("the reader could not read it: " ++ e), doc)
+    | .ok src => dres := dres.push (form, some src, ← checkRfl src, doc)
+  return { name := n.toString, print, paper, readback, why, defs := dres,
+           words := st.words, casts := st.casts, junk := st.junk, raw := st.raw }
+
+/-- The message: typeset where widgets work (the web editor, VS Code), plain text elsewhere. -/
+def message (r : Result) : CoreM MessageData := do
+  let mark (w : Option String) : String :=
+    match w with
+    | none => "✓ checked by Lean: the same statement"
+    | some e => "✗ NOT verified: " ++ e
+  let mut md := "**" ++ r.name ++ "** — " ++ mark r.why ++ "\n\n$$" ++ r.paper ++ "$$\n"
+  let mut alt := r.name ++ ": " ++ mark r.why ++ "\n  paper form: " ++ r.paper
+  for (form, _, why, doc) in r.defs do
+    md := md ++ "\nwhere (a definition in this file) — " ++ mark why ++ "\n\n$$" ++ form ++ "$$\n"
+    alt := alt ++ "\n  where: " ++ mark why ++ "\n    " ++ form
+    if let some d := doc then
+      md := md ++ "\nIts comment says “" ++ d.trimAscii.toString ++
+        "”. Lean never reads comments: only the definition counts.\n"
+  let section_ (title : String) (xs : Array String) : String :=
+    if xs.isEmpty then "" else
+      "\n**" ++ title ++ "**\n\n" ++ String.join (xs.toList.map ("- " ++ · ++ "\n"))
+  md := md ++ section_ "Words to check (step 4): Lean names, kept as they are" r.words
+    ++ section_ "Hidden conversions (step 5)" r.casts
+    ++ section_ "Junk values to think about (step 6)" r.junk
+    ++ section_ "Not translated: read these in Lean" r.raw
+  for w in r.words do alt := alt ++ "\n  word (step 4): " ++ w
+  for w in r.casts do alt := alt ++ "\n  conversion (step 5): " ++ w
+  for w in r.junk do alt := alt ++ "\n  junk value (step 6): " ++ w
+  for w in r.raw do alt := alt ++ "\n  NOT TRANSLATED: " ++ w
+  if let some rb := r.readback then alt := alt ++ "\n  read back: " ++ rb
+  MessageData.ofComponent ProofWidgets.MarkdownDisplay { contents := md } alt
+
+/-- The theorems declared in this file, in order. -/
+def localTheorems : CommandElabM (Array Name) := do
+  let env ← getEnv
+  let mut out : Array (Nat × Name) := #[]
+  for (n, ci) in env.constants.map₂.toList do
+    if n.isInternal || n.isInternalDetail then continue
+    unless ci matches .thmInfo _ do continue
+    -- lean2tex's own code (it shares the file in the web editor), and the lemmas
+    -- Lean writes by itself for structures and definitions
+    if (`Lean2Tex).isPrefixOf n then continue
+    if let .str _ last := n then
+      if ["inj", "injEq", "sizeOf_spec", "eq_def", "ext", "ext_iff"].contains last ||
+          last.startsWith "eq_" then continue
+    let line := match ← findDeclarationRanges? n with
+      | some r => r.range.pos.line
+      | none => 0
+    out := out.push (line, n)
+  return (out.qsort (fun a b => a.1 < b.1)).map (·.2)
+
+/-- `#paper name`: the paper form of a theorem, checked by Lean.
+`#paper` alone: every theorem in this file. -/
+syntax (name := paperCmd) "#paper" (ppSpace ident)? : command
+
+@[command_elab paperCmd] def elabPaper : CommandElab := fun stx => do
+  let names ← match stx[1].getOptional? with
+    | some id => liftTermElabM do pure #[← realizeGlobalConstNoOverloadWithInfo id]
+    | none => localTheorems
+  if names.isEmpty then logWarning "no theorem in this file"
+  for n in names do
+    let msg ← liftTermElabM do message (← runOne n)
+    logInfo msg
+
+/-- For testing the check: `#paper_rejects name "latex"` succeeds only if the given
+(wrong) paper form for `name` is NOT verified. -/
+syntax (name := paperRejects) "#paper_rejects " ident str : command
+
+@[command_elab paperRejects] def elabPaperRejects : CommandElab := fun stx => do
+  liftTermElabM do
+    let n ← realizeGlobalConstNoOverloadWithInfo stx[1]
+    let some latex := stx[2].isStrLit? | throwError "expected a string"
+    let r ← runOne n (some latex)
+    match r.why with
+    | none => throwError "the check ACCEPTED a wrong paper form for {n}: {latex}"
+    | some e => logInfo m!"refused, as it should be: {e}"
+
+/-- `#paper_rejects_where name "latex"`: the same for the body of the first
+definition unfolded under `name`'s paper form. -/
+syntax (name := paperRejectsWhere) "#paper_rejects_where " ident str : command
+
+@[command_elab paperRejectsWhere] def elabPaperRejectsWhere : CommandElab := fun stx => do
+  liftTermElabM do
+    let n ← realizeGlobalConstNoOverloadWithInfo stx[1]
+    let some latex := stx[2].isStrLit? | throwError "expected a string"
+    let r ← runOne n none (some latex)
+    match r.defs[0]? with
+    | none => throwError "{n} unfolds no definition"
+    | some (_, _, none, _) => throwError "the check ACCEPTED a wrong definition body for {n}: {latex}"
+    | some (_, _, some e, _) => logInfo m!"refused, as it should be: {e}"
+
+end Lean2Tex

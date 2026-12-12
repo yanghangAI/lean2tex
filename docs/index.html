@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lean2tex: a Lean statement as textbook maths, checked by Lean</title>
+<script src="lz-string.min.js"></script>
+<style>
+  body { font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 860px; margin: 2.5em auto; padding: 0 1.2em; color: #1d1d1f; }
+  h1 { font-size: 1.9em; margin-bottom: .2em; }
+  .sub { color: #555; margin-top: 0; }
+  textarea { width: 100%; height: 15em; font: 14px/1.45 ui-monospace, "JetBrains Mono", Menlo, monospace; padding: .7em; box-sizing: border-box; border: 1px solid #bbb; border-radius: 6px; }
+  button { font-size: 1.05em; padding: .55em 1.2em; border: 0; border-radius: 6px; background: #1f5fa8; color: #fff; cursor: pointer; margin-top: .6em; }
+  button:hover { background: #174a85; }
+  #status { color: #555; margin-left: .8em; }
+  code { background: #f2f2f4; padding: .05em .3em; border-radius: 3px; font-size: .92em; }
+  .box { background: #f6f8fb; border-left: 3px solid #1f5fa8; padding: .6em 1em; margin: 1em 0; }
+  table { border-collapse: collapse; margin: .6em 0; }
+  td, th { border-bottom: 1px solid #ddd; padding: .3em .7em; text-align: left; vertical-align: top; }
+  footer { margin-top: 3em; color: #777; font-size: .9em; }
+</style>
+</head>
+<body>
+<h1>lean2tex</h1>
+<p class="sub">A Lean statement as textbook maths, with Lean checking the translation. No AI, nothing to install.</p>
+
+<p>Paste a Lean file with the theorems you want to read, then press the button. The free
+<a href="https://live.lean-lang.org">Lean web editor</a> opens with lean2tex and your file loaded.
+Click the <code>#paper</code> line at the bottom: the message pane shows each statement typeset,
+marked <b>✓ checked by Lean</b> or <b>✗ not verified</b>. The first run takes a minute or two.</p>
+
+<textarea id="code" spellcheck="false">import Mathlib
+
+/-- p and p + 2 are both prime -/
+def TwinPrime (p : ℕ) : Prop := p.Prime ∨ (p + 2).Prime
+
+theorem twin_primes : Set.Infinite {p : ℕ | TwinPrime p} := sorry
+
+theorem sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2 := sorry
+
+theorem conv : Summable (fun n : ℕ => 1 / n ^ 2) := sorry
+
+#paper
+</textarea>
+<button id="go">Check in the Lean web editor</button><span id="status"></span>
+
+<div class="box">
+<b>Why you can trust a ✓.</b> The printer that writes the maths is not trusted. A separate reader
+turns the maths back into Lean, one symbol at a time, by a fixed table, and Lean checks that the
+result is the <i>same statement</i> as yours. If the printer makes a mistake, the check fails and
+you see ✗, never a wrong translation. What you trust is Lean and the reader's table;
+<a href="https://github.com/yanghangAI/lean2tex/blob/main/Lean2Tex/Facts.lean">Facts.lean</a>
+proves what each symbol means, junk values included.
+</div>
+
+<h2>What it translates, and what it leaves to you</h2>
+<table>
+<tr><th>Translated, then checked</th><td>∀, ∃ and how far each reaches; ⇒, and, or, not, ⇔; variables and their types;
+numbers; + − · ^; =, &lt;, ≤, ∣, ∈; division and subtraction on ℕ (shown as ⌊a/b⌋ and a ∸ b);
+√, |x|, log, sums, intervals, sets; definitions made in the same file (unfolded)</td></tr>
+<tr><th>Kept as Lean names</th><td>Everything else, such as <code>Continuous</code>, <code>Summable</code>,
+<code>Nat.Prime</code>: what Mathlib means by them is for you to check, by hovering them in the editor</td></tr>
+<tr><th>Listed for you</th><td>Hidden number conversions, and every operation with a junk value
+(x/0 = 0, 2 − 5 = 0 on ℕ, √x = 0 for x &lt; 0, …): whether one matters is your call</td></tr>
+</table>
+
+<h2>How to read a paper form</h2>
+<ul>
+<li>A quantifier reaches to the end of the line. <i>∀ x ∈ ℝ ∃ y ∈ ℝ:</i> is a run of them.
+<i>∀ ε &gt; 0</i> and <i>[a, b]</i> are over ℝ unless another type is written.</li>
+<li><i>P, Q ⇒ R</i> means P and Q together imply R.</li>
+<li>A statement inside another one gets brackets, so nothing is left to guess.</li>
+<li>On ℕ, ⌊a/b⌋ is Lean's <code>a / b</code> and a ∸ b is Lean's <code>a - b</code> (0 when b &gt; a).
+A fraction and a plain minus are never ℕ's: the check refuses them there.</li>
+</ul>
+
+<p><a href="examples.html">Examples: 20 theorems with their paper forms, and 18 planted mistakes the check catches</a></p>
+
+<p>Prefer your own machine? See the <a href="https://github.com/yanghangAI/lean2tex">README</a>:
+<code>import Lean2Tex</code>, then <code>#paper</code>.</p>
+
+<footer>lean2tex is open source (Apache-2.0): <a href="https://github.com/yanghangAI/lean2tex">github.com/yanghangAI/lean2tex</a>.
+It is new and tested on a small set of statements; a ✗ means "read this one in Lean", never "wrong".</footer>
+
+<script>
+let tool = null;
+async function getTool() {
+  if (!tool) {
+    const r = await fetch("Lean2Tex.lean");
+    if (!r.ok) throw new Error("could not load Lean2Tex.lean");
+    tool = await r.text();
+  }
+  return tool;
+}
+document.getElementById("go").onclick = async () => {
+  const status = document.getElementById("status");
+  status.textContent = "opening…";
+  try {
+    const t = await getTool();
+    let user = document.getElementById("code").value
+      .split("\n").filter(l => !l.startsWith("import ")).join("\n").trim();
+    if (!/^#paper\b/m.test(user)) user += "\n\n#paper";
+    const code = t.trimEnd() + "\n\n-- ===== your file =====\n\n" + user + "\n";
+    // the web editor reads #codez= with LZString.decompressFromBase64, without the trailing "="
+    const url = "https://live.lean-lang.org/#codez=" + LZString.compressToBase64(code).replace(/=+$/, "");
+    window.open(url, "_blank");
+    status.textContent = "opened in a new tab";
+  } catch (e) {
+    status.textContent = "error: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
