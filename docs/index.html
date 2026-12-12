@@ -12,23 +12,23 @@
           --ok: #1a7f37; --okbg: #eaf6ec; --bad: #b42318; --badbg: #fdecea; }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #fff; }
-  header { max-width: 1240px; margin: 0 auto; padding: 1.6em 1.2em .6em; display: flex; align-items: baseline; gap: 1em; flex-wrap: wrap; }
+  header { max-width: 1004px; margin: 0 auto; padding: 1.6em 1.2em .6em; display: flex; align-items: baseline; gap: 1em; flex-wrap: wrap; }
   header h1 { margin: 0; font-size: 1.6em; letter-spacing: -.01em; }
   header p { margin: 0; color: var(--muted); }
   header a.gh { margin-left: auto; color: var(--muted); font-size: .95em; }
-  main { max-width: 1240px; margin: 0 auto; padding: 0 1.2em; }
+  main { max-width: 1004px; margin: 0 auto; padding: 0 1.2em; }
 
-  .translator { display: grid; grid-template-columns: 1fr auto 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-height: 560px; }
+  .translator { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; max-width: 980px; margin: 0 auto; }
   .pane { display: flex; flex-direction: column; min-width: 0; }
   .bar { display: flex; align-items: center; gap: .6em; padding: .55em .9em; border-bottom: 1px solid var(--line); background: var(--soft); min-height: 3em; }
   .bar .lang { font-weight: 600; }
   .bar .spacer { flex: 1; }
   select, .bar button { font: inherit; font-size: .9em; padding: .25em .5em; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
-  textarea#code { flex: 1; border: 0; resize: none; padding: .9em; font: 14px/1.5 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; color: var(--ink); outline: none; min-height: 480px; }
-  .mid { display: flex; align-items: center; justify-content: center; border-left: 1px solid var(--line); border-right: 1px solid var(--line); background: var(--soft); padding: 0 .5em; }
+  textarea#code { border: 0; resize: vertical; padding: .9em; font: 14px/1.5 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; color: var(--ink); outline: none; height: 260px; }
+  .mid { display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--soft); padding: .6em; }
   #go { font: inherit; font-weight: 600; padding: .7em 1em; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
   #go:hover { background: #174a85; }
-  #out { flex: 1; overflow: auto; padding: .9em; max-height: 72vh; }
+  #out { padding: .9em; min-height: 200px; }
   .placeholder { color: var(--muted); }
 
   .card { border: 1px solid var(--line); border-radius: 8px; padding: .7em .9em .8em; margin-bottom: .9em; }
@@ -64,9 +64,7 @@
   footer { color: var(--muted); font-size: .88em; margin-top: 2em; }
 
   @media (max-width: 860px) {
-    .translator { grid-template-columns: 1fr; }
-    .mid { border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: .6em; }
-    textarea#code { min-height: 300px; }
+    textarea#code { height: 220px; }
     .steps { grid-template-columns: 1fr; }
   }
 </style>
@@ -88,7 +86,7 @@
     </div>
     <textarea id="code" spellcheck="false" aria-label="Lean code"></textarea>
   </div>
-  <div class="mid"><button id="go">Translate →</button></div>
+  <div class="mid"><button id="go">Translate ↓</button></div>
   <div class="pane">
     <div class="bar">
       <span class="lang">LaTeX</span>
