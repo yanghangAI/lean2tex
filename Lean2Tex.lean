@@ -607,7 +607,7 @@ its grammar is an error, and the paper form is then reported as not verified.
   P_1,\ P_2 \Rightarrow Q    ∀ (_ : P_1), ∀ (_ : P_2), Q   (P_1 and P_2 imply Q)
   \iff, \text{ and }, \text{ or }, \neg       ↔ ∧ ∨ ¬   (and/or never mixed without brackets)
   \bigl( \bigr), \left( \right)              brackets
-  = \neq < > \le \ge \mid \in \subseteq      = ≠ < > ≤ ≥ ∣ ∈ ⊆
+  = \neq < > \le \ge \mid \in \subseteq      = ≠ < > ≤ ≥ ∣ ∈ ⊆   (also \ne \leq \geq)
   + \cdot, 2x, a^{b}, a^{-1}, -a, n!         + * * ^ ⁻¹ - Nat.factorial
   a - b                      Lean2Tex.Paper.sub   (additive groups only: never ℕ)
   a \mathbin{\dot-} b        Lean2Tex.Paper.nsub  (ℕ, stops at 0)
@@ -698,7 +698,10 @@ partial def tokenize (cs : List Char) (acc : Array Tok := #[]) : Except String (
     else if c == '\\' then
       let name := rest.takeWhile Char.isAlpha
       if name.isEmpty then throw "an unknown symbol after \\"
-      tokenize (rest.drop name.length) (acc.push ⟨"MACRO", "\\" ++ ofChars name⟩)
+      -- other spellings of the same relation (as people and AIs write them)
+      let m := match "\\" ++ ofChars name with
+        | "\\ne" => "\\neq" | "\\leq" => "\\le" | "\\geq" => "\\ge" | m => m
+      tokenize (rest.drop name.length) (acc.push ⟨"MACRO", m⟩)
     else if c.isDigit then
       let ds := cs.takeWhile Char.isDigit
       tokenize (cs.drop ds.length) (acc.push ⟨"NUM", ofChars ds⟩)
@@ -1383,6 +1386,8 @@ syntax (name := paperReadJson) "#paper_read_json " str : command
     | .ok src =>
       try
         let e ← elabSource src
+        -- show Lean's own operations, not lean2tex's safe names for them
+        let e ← deltaExpand e (fun c => (`Lean2Tex.Paper).isPrefixOf c)
         let pretty := toString (← ppExpr e)
         pure <| Json.mkObj [("latex", Json.str latex), ("ok", Json.bool true),
           ("lean", Json.str pretty), ("lean_source", Json.str src)]
