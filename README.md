@@ -23,8 +23,9 @@ writes the maths.
 
 **Try it without installing anything:** <https://yanghangai.github.io/lean2tex/>. Pick an example,
 or paste your file: it runs in the free [Lean web editor](https://live.lean-lang.org) with lean2tex
-loaded. Each theorem gets its paper form and a checklist of the seven steps, coloured by who vouches
-for each line: Lean, you, or nobody (said for you, not checked).
+loaded. Each theorem shows what it was meant to say (its comment), what it says (its paper form,
+checked by Lean), and a short yellow list of what only you can check: the Lean names it keeps, whole
+number types, junk values, and the quick probe.
 
 **For coding agents:** a command-line tool with JSON output: the same results, LaTeX → Lean, a
 check for LaTeX an agent writes, and the comparison. See [For coding agents](#for-coding-agents).
