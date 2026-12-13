@@ -34,6 +34,9 @@ own `latex` and edit it; that keeps it in the reader's grammar.
 ## Rules for you, the agent
 - Use `latex` only when `verified` is true. If it is false, say so; do not repair the
   LaTeX by hand and present it as checked. Use `check` on any LaTeX you write yourself.
+- `not_declared`: variables the statement uses that the file never declares; Lean added them by
+  itself and guessed their type. Tell the reader: it is right only if the file really has no
+  `variable` line for them. If you copied only part of a file, copy its `variable` lines too.
 - `words_to_check`: Lean names kept as `\mathtt{…}` (e.g. `\mathtt{Nat{.}Prime}`).
   Lean cannot check what a word means in English; if you gloss one in prose, say it is
   your gloss.

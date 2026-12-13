@@ -35,6 +35,7 @@
 "name": "Nat.Prime"
 }
 ],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $p + 2$."
@@ -77,6 +78,7 @@
 "lean_read_back": "∀ x : ℝ, (((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2))))",
 "name": "sq_four",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{R}$: $x^{2}$, $4$, $0$."
@@ -127,6 +129,7 @@
 "name": "Summable"
 }
 ],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor$."
@@ -176,6 +179,7 @@
 "lean_read_back": "∀ x : ℝ, (((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2))))",
 "name": "sq_four",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{R}$: $x^{2}$, $4$, $0$."
@@ -223,6 +227,7 @@
 "lean_read_back": "∀ x : ℝ, ∀ (_ : ((0) < (x))), (∃ y : ℝ, (∀ (_ : ((0) < (y))), (((((y) ^ (2))) = (x)))))",
 "name": "line_1",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{R}$: $y^{2}$, $0$, $x$."
@@ -264,6 +269,7 @@
 "lean_read_back": "∀ x : ℝ, ∃ y : ℝ, (∀ (_ : ((0) < (x))), ((((((0) < (y))) ∧ (((((y) ^ (2))) = (x)))))))",
 "name": "line_2",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{R}$: $y^{2}$, $0$, $x$."
@@ -311,6 +317,7 @@
 "lean_read_back": "∀ n : ℕ, ∀ (_ : ((2) ∣ (n))), ∀ (_ : ((3) ∣ (n))), (((6) ∣ (n)))",
 "name": "div_1",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $6$, $2$, $n$, $3$."
@@ -349,6 +356,7 @@
 "lean_read_back": "∀ n : ℕ, ∀ (_ : (∀ (_ : ((2) ∣ (n))), (((3) ∣ (n))))), (((6) ∣ (n)))",
 "name": "div_2",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $6$, $2$, $n$, $3$."
@@ -393,6 +401,7 @@
 "lean_read_back": "∀ x : ℝ, ∀ ε : ℝ, ε > (0) → ∀ (_ : ((x) ≤ (ε))), (((x) ≤ (0)))",
 "name": "le_zero",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{R}$: $\\varepsilon$, $x$, $0$."
@@ -447,6 +456,7 @@
 "name": "Continuous"
 }
 ],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{R}$: $\\lvert f(x) \\rvert$, $f(x + 1)$, $M$."
@@ -496,6 +506,7 @@
 "lean_read_back": "(¬ (∃ p : ℕ, ∃ q : ℕ, ((((0) < (q))) ∧ (((((p) ^ (2))) = ((2 * ((q) ^ (2)))))))))",
 "name": "no_frac",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $2 q^{2}$, $p^{2}$, $0$."
@@ -562,6 +573,7 @@
 "name": "Nat.Prime"
 }
 ],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $p + 2$."
@@ -619,6 +631,7 @@
 "name": "Summable"
 }
 ],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor$."
@@ -670,6 +683,7 @@
 "lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (∀ x : ℝ, (((deriv f (x))) = (0)))), (∀ x : ℝ, ∀ y : ℝ, (((f (x))) = ((f (y)))))",
 "name": "const_of_deriv_zero",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{R}$: $f'(x)$, $f(y)$, $f(x)$, $0$."
@@ -717,6 +731,7 @@
 "lean_read_back": "∃ n : ℕ, ((((0) < (n))) ∧ ((((n + 1)) ∣ ((((n) ^ (2)) + 1)))))",
 "name": "A",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $n^{2} + 1$, $n + 1$, $0$."
@@ -756,6 +771,7 @@
 "lean_read_back": "(({n : ℕ | ((((0) < (n))) ∧ ((((n + 1)) ∣ ((((n) ^ (2)) + 1)))))}) ⊆ ({(1)}))",
 "name": "B",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $n^{2} + 1$, $n + 1$, $0$."
@@ -797,6 +813,7 @@
 "lean_read_back": "(({n : ℕ | ((((0) < (n))) ∧ ((((n + 1)) ∣ ((((n) ^ (2)) + 1)))))}) = ({(1)}))",
 "name": "C",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $n^{2} + 1$, $n + 1$, $0$."
@@ -842,6 +859,7 @@
 "lean_read_back": "∀ x : ℕ, ∀ y : ℕ, ∀ z : ℕ, ∀ n : ℕ, ∀ (_ : ((2) < (n))), ((((((x) ^ (n)) + ((y) ^ (n)))) ≠ (((z) ^ (n)))))",
 "name": "flt",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $x^{n} + y^{n}$, $z^{n}$, $2$."
@@ -887,6 +905,7 @@
 "lean_read_back": "∀ n : ℕ, (((((∑ i ∈ Finset.range ((n) + 1), (((2) ^ (i))))) + 1)) = (((2) ^ ((n + 1)))))",
 "name": "geom",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\left(\\sum_{i=0}^{n} 2^{i}\\right) + 1$, $2^{n + 1}$."
@@ -941,6 +960,7 @@
 "name": "Continuous"
 }
 ],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{R}$: $\\lvert f(x) - f(y) \\rvert$, $\\lvert x - y \\rvert$, $\\varepsilon$, $\\delta$, …."
@@ -1002,6 +1022,7 @@
 "lean_read_back": "(IsIrrational ((Real.sqrt (2))))",
 "name": "sqrt_two_irrational",
 "names": [],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{R}$: $n$, $x$."
@@ -1059,6 +1080,7 @@
 "name": "Nat.Prime"
 }
 ],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\left(n \\mathbin{\\dot-} 1\\right)! \\bmod n$."
@@ -1137,6 +1159,7 @@
 "name": "Fintype.card"
 }
 ],
+"not_declared": [],
 "not_translated": [],
 "number_types": [
 "In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\mathtt{Fintype{.}card}(G)$, $p^{2}$."

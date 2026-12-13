@@ -173,6 +173,8 @@ function firstSentence(s) {
 function checklist(t) {
   const c = document.createElement("div"); c.className = "check";
   const it = [];   // [term html, text html, bad?]
+  // a variable the file never declares: Lean guessed it (could be right, could be a line not copied)
+  for (const x of t.not_declared || []) it.push(["Not declared", note(x.replace(/^Not declared:\s*/, ""))]);
   for (const x of t.reading_notes || []) { const [h, r] = split(x, "Read it"); it.push([note(h), note(r)]); }
   const docs = n => n.docs || "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=" + encodeURIComponent(n.name) + "#doc";
   for (const n of t.names || []) {

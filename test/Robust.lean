@@ -14,3 +14,12 @@ namespace Cantor
 def Surjective (f : α → β) := ∀ y, ∃ x, f x = y
 theorem robust_cantor (f : S → (S → Prop)) : ¬ Surjective f := sorry
 end Cantor
+
+/-! Variables the file never declares (Lean adds them by itself): warned, not refused.
+A variable line, the theorem's own brackets, and a `∀` after the colon give no warning. -/
+theorem robust_undeclared : 0 ≤ x ^ 2 := sorry
+section
+variable (y : ℝ)
+theorem robust_declared : 0 ≤ y ^ 2 := sorry
+end
+theorem robust_own {a : ℕ} : ∀ n : ℕ, a ≤ a + n := sorry

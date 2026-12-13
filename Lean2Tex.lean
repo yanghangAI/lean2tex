@@ -1443,6 +1443,7 @@ structure Result where
   provedBy : Option String := none   -- a quick tactic that proves the statement by itself
   neverBy : Option String := none    -- a quick tactic that shows the conditions never hold
   probed : Bool := false
+  undeclared : Array (String × String) := #[]  -- variables the file never declares: name, type (TeX)
 
 def verified (r : Result) : Bool := r.why.isNone && r.defs.all (·.2.2.1.isNone)
 
@@ -1555,6 +1556,67 @@ def numberNotes (nums : Array (String × String)) : Array String := Id.run do
     out := out.push ("In $" ++ t ++ "$" ++ hint ++ ": " ++ ", ".intercalate shown ++ more ++ ".")
   return out
 
+/-- All identifiers in a piece of syntax. -/
+partial def identsOf (stx : Syntax) : Array String :=
+  match stx with
+  | .ident _ _ v _ => #[v.eraseMacroScopes.toString]
+  | .node _ _ args => args.foldl (fun acc a => acc ++ identsOf a) #[]
+  | _ => #[]
+
+/-- The names in a theorem's own brackets, `theorem t (x y : ℕ) {f : ℕ → ℕ} [inst : C] : …`,
+from its source text. `none` if the text cannot be read. -/
+def bracketNames (text : String) : CoreM (Option (Array String)) := do
+  let env ← getEnv
+  let parse (t : String) := Parser.runParserCategory env `command t
+  let stx ← match parse text with
+    | .ok s => pure (some s)
+    | .error _ => match parse (text ++ " := sorry") with
+      | .ok s => pure (some s)
+      | .error _ => pure none
+  let some stx := stx | return none
+  let some sig := stx.find? (·.isOfKind ``Lean.Parser.Command.declSig) | return none
+  -- each bracket's names are its second part: `(` names `:` type `)`
+  return some (sig[0].getArgs.foldl (fun acc b => acc ++ identsOf b[1]) #[])
+
+/-- The variables a statement uses that the file never declares. Lean adds each by itself
+("auto-bound") and guesses its type. That can be right (the file has no `variable` line for it),
+or a sign that a `variable` line was not copied with the theorem: only the reader can tell.
+Found as the statement's leading hidden (`{}`) variables that neither the theorem's own brackets
+nor any `variable` line of the file names. Only for theorems in this file. -/
+def undeclared (n : Name) : TermElabM (Array (String × String)) := do
+  let env ← getEnv
+  if (env.getModuleIdxFor? n).isSome then return #[]
+  let some rg ← findDeclarationRanges? n | return #[]
+  let fm ← getFileMap
+  let text := String.Pos.Raw.extract fm.source (fm.ofPosition rg.range.pos) (fm.ofPosition rg.range.endPos)
+  let some own ← bracketNames text | return #[]
+  -- every word on a `variable` line (and its indented continuation lines)
+  let isWordChar (c : Char) : Bool := c.isAlphanum || c == '_' || c == '\'' || c == '.' ||
+    (c.val ≥ 0x370 && c.val < 0x2000) || (c.val ≥ 0x2080 && c.val ≤ 0x209C)
+  let mut vars : Array String := #[]
+  let mut inVar := false
+  for line in fm.source.splitOn "\n" do
+    let t := line.trimAscii.toString
+    if t.startsWith "variable" then inVar := true
+    else if !(line.startsWith " " || line.startsWith "\t") then inVar := false
+    if inVar then
+      vars := vars ++ ((line.split (fun c => !isWordChar c)).toList.map (·.toString)).toArray
+  let ci ← getConstInfo n
+  forallTelescope ci.type fun xs _ => do
+    let mut out := #[]
+    for x in xs do
+      let d ← x.fvarId!.getDecl
+      unless d.binderInfo.isImplicit do continue
+      if d.userName.hasMacroScopes then continue
+      let u := d.userName.toString
+      if own.contains u || vars.contains u then continue
+      let t := d.type.consumeMData
+      let ty ← if t.isSort && !t.isProp then pure "TYPE" else (do
+        let (s, _) ← (Print.typeTeX t).run {}
+        pure s)
+      out := out.push (Print.varTeX d.userName, ty)
+    return out
+
 /-- Print, read back, check: one theorem. -/
 def runOne (n : Name) (latexOverride : Option String := none)
     (defBodyOverride : Option String := none) : TermElabM Result := do
@@ -1630,7 +1692,8 @@ def runOne (n : Name) (latexOverride : Option String := none)
   return { name := n.toString, print, paper, readback, why, defs := dres,
            words := st.words, casts := st.casts, numTypes := numberNotes st.nums,
            junk := st.junk, raw := st.raw, reading, comment,
-           axioms := some axioms, names, nameDefs, provedBy, neverBy, probed }
+           axioms := some axioms, names, nameDefs, provedBy, neverBy, probed,
+           undeclared := ← tryCatchRuntimeEx (undeclared n) (fun _ => pure #[]) }
 
 /-- `runOne` for one theorem of a run: each theorem gets its own time budget, and a
 timeout or failure is reported as "not verified" for that theorem only. -/
@@ -1701,6 +1764,13 @@ def nameNotes (r : Result) : Array String :=
     | some d => "`" ++ c.toString ++ "`: " ++ firstSentence d
     | none => "`" ++ c.toString ++ "`: no description in Mathlib; read it with `#print " ++ c.toString ++ "`."
 
+/-- A warning for each variable the file never declares (see `undeclared`). -/
+def undeclaredNotes (r : Result) : Array String :=
+  r.undeclared.map fun (v, t) =>
+    "Not declared: $" ++ v ++ "$: Lean added it by itself, " ++
+      (if t == "TYPE" then "as a type" else "as $" ++ v ++ " \\in " ++ t ++ "$") ++
+      ". Right if the file has no `variable` line for it; if it has, paste that line too."
+
 /-- The number types worth a look: whole numbers (ℕ, ℤ). The rest is in the maths already. -/
 def wholeTypes (r : Result) : Array String :=
   r.numTypes.filter fun x => x.startsWith "In $\\mathbb{N}$" || x.startsWith "In $\\mathbb{Z}$"
@@ -1726,7 +1796,7 @@ def message (r : Result) : CoreM MessageData := do
   -- what only you can check: just what there is
   let found := r.neverBy.isSome || r.provedBy.isSome
   let mut items : Array String := #[]
-  items := items ++ r.reading ++ nameNotes r ++ wholeTypes r ++ r.casts.map ("Conversion: " ++ ·) ++ r.junk ++
+  items := items ++ undeclaredNotes r ++ r.reading ++ nameNotes r ++ wholeTypes r ++ r.casts.map ("Conversion: " ++ ·) ++ r.junk ++
     r.raw.map (fun x => "**Not translated:** " ++ x ++ " (read it in Lean)")
   if r.probed then
     items := items.push (if found then "**Quick probe:** " ++ " ".intercalate (probeNotes r).toList
@@ -1737,7 +1807,7 @@ def message (r : Result) : CoreM MessageData := do
     md := md ++ "- Compare: copy this line to the end of the file and edit the LaTeX into the theorem " ++
       "you meant. Lean says whether they are the same.\n" ++ code "lean" line
     alt := alt ++ "\n  compare: " ++ line
-  for (key, xs) in [("name (step 4)", nameNotes r), ("types (step 5)", r.numTypes),
+  for (key, xs) in [("not declared (step 1)", undeclaredNotes r), ("name (step 4)", nameNotes r), ("types (step 5)", r.numTypes),
       ("conversion (step 5)", r.casts), ("junk value (step 6)", r.junk),
       ("how to read it (step 7)", r.reading), ("probe (step 7)", probeNotes r), ("NOT TRANSLATED", r.raw)] do
     for x in xs do alt := alt ++ "\n  " ++ key ++ ": " ++ x
@@ -1796,6 +1866,7 @@ def resultJson (r : Result) : Json :=
       ("latex", toJson form), ("verified", toJson why.isNone), ("why_not_verified", opt why),
       ("lean_read_back", opt rb), ("comment", opt doc)])),
     ("words_to_check", toJson (nameNotes r)),
+    ("not_declared", toJson (undeclaredNotes r)),
     ("number_types", toJson r.numTypes),
     ("hidden_conversions", toJson r.casts),
     ("junk_values", toJson r.junk),

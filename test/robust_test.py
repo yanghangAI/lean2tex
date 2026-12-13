@@ -8,6 +8,11 @@ res = {r["name"]: r for r in data["theorems"]}
 assert not data["errors"], data["errors"]
 assert not res["robust_tsum"]["verified"] and not res["robust_rpow"]["verified"], res
 assert res["robust_after"]["verified"], res["robust_after"]
+u = res["robust_undeclared"]
+assert u["verified"] and len(u["not_declared"]) == 1 and "x \\in \\mathbb{N}" in u["not_declared"][0], u
+for k in ("robust_declared", "robust_own", "robust_after"):
+    assert res[k]["not_declared"] == [], (k, res[k]["not_declared"])
+assert [n for n in res["Cantor.robust_cantor"]["not_declared"]] , "Cantor's S, α, β are never declared"
 c = res["Cantor.robust_cantor"]
 assert c["verified"] and c["definitions"][0]["verified"] and not c["not_translated"], c
 assert "\\alpha\\text{ a type}" in c["definitions"][0]["latex"], c["definitions"][0]["latex"]

@@ -9,8 +9,10 @@ must decide whether it says the theorem they meant. For each theorem in a Lean f
    that the maths says exactly the Lean statement, so it carries no mark: only a failure does.
    Anything Lean cannot check is marked ✗ ("read this one in Lean") and never shown as maths. Checked is not "right": it is a
    translation you can trust, of a statement you still have to judge.
-2. **A short list of what only you can check**: what each kept Lean name means (the first sentence
-   of Mathlib's description), numbers in ℕ or ℤ, hidden conversions, junk values, shapes readers
+2. **A short list of what only you can check**: variables the file never declares (Lean adds them
+   by itself and guesses their type: right if the file has no `variable` line for them, otherwise a
+   line was not copied), what each kept Lean name means (the first sentence of Mathlib's
+   description), numbers in ℕ or ℤ, hidden conversions, junk values, shapes readers
    over-read, and a quick probe in which Lean tries to prove the statement by itself or to show its
    conditions can never hold, a sign it is true for free. Nothing is listed that says "none".
 3. **A comparison with the theorem you meant** (step 7, optional): give the theorem you meant as
@@ -192,7 +194,7 @@ Each theorem comes back as
 {"name": "sq_four", "lean": "sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2",
  "latex": "\\text{For every } x \\in \\mathbb{R}:\\ \\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2",
  "verified": true, "why_not_verified": null, "lean_read_back": "…", "definitions": [],
- "words_to_check": [], "hidden_conversions": [], "junk_values": [], "not_translated": [],
+ "words_to_check": [], "not_declared": [], "hidden_conversions": [], "junk_values": [], "not_translated": [],
  "reading_notes": [], "comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$.",
  "names": [], "probe": {"proved_by": null, "conditions_never_hold_by": null, "notes": ["…"]},
  "compare_line": "#paper_compare sq_four r#\"…\"#", "proof": {"uses_sorry": true, "axioms": ["sorryAx"], "note": "…"}}
