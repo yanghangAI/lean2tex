@@ -223,13 +223,16 @@ python3 test/compare_test.py       # 7 comparisons and the probe, with known ans
 
 - Some statements can't be read back yet (for example `∑'` and real powers): they get ✗, and the
   other theorems in the file are checked as usual.
-- A theorem's doc comment is shown as its **original statement**, beside the checked LaTeX, so you
-  can compare what it is meant to say with what it says. Lean never reads comments: the comment
-  itself is not checked.
-- A ✓ says the LaTeX is the same statement as the Lean, read literally. It cannot stop a reader
-  from reading more into it. For shapes readers predictably over-read, a **How to read it** note is
-  added by fixed rules: for example "∀ n: conditions ⇒ n = 1" says 1 is the only possible value,
-  not that 1 satisfies the conditions (√x = −1 ⇒ x = 1 is true, but 1 is not a solution).
+- A comment is not shown: nobody can tell from it what was meant, and Lean never reads it.
+- Maths shown says exactly the Lean statement, read literally. It cannot stop a reader from reading
+  more into it. For shapes readers predictably over-read, a **Read it as written** note is added by
+  fixed rules: for example a "possible values" statement is printed as {n : conditions} ⊆ {values},
+  which says every solution is among the values, not that each value is a solution.
+- lean2tex loads Mathlib. A file that defines a name Mathlib already has (for example its own
+  `Set`, as files written for plain Lean do) must put its code in a namespace
+  (`namespace MyFile` … `end MyFile`), or Lean reports "has already been declared".
+- Paste a Lean file, not a document: for a Verso or Markdown page, paste the Lean code from its
+  ```` ```lean ```` blocks. The page says so if it sees such blocks.
 
 - It is new, and tested on a small set of statements. A ✗ or "not translated" means "read this
   one in Lean", never "the statement is wrong".

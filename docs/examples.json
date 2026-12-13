@@ -10,7 +10,7 @@
 {
 "comment": "p and p + 2 are both prime",
 "latex": "\\mathtt{TwinPrime}(p) \\;:\\Longleftrightarrow\\; \\mathtt{Nat{.}Prime}(p)\\text{ or }\\mathtt{Nat{.}Prime}(p + 2)\\qquad (p \\in \\mathbb{N})",
-"lean_read_back": "∀ (p : ℕ), ((TwinPrime p) ↔ ((((Nat.Prime (p))) ∨ ((Nat.Prime ((p + 2)))))))",
+"lean_read_back": "∀ (p : ℕ), ((@TwinPrime p) ↔ ((((Nat.Prime (p))) ∨ ((Nat.Prime ((p + 2)))))))",
 "verified": true,
 "why_not_verified": null
 }
@@ -537,7 +537,7 @@
 {
 "comment": "p and p + 2 are both prime",
 "latex": "\\mathtt{TwinPrime}(p) \\;:\\Longleftrightarrow\\; \\mathtt{Nat{.}Prime}(p)\\text{ or }\\mathtt{Nat{.}Prime}(p + 2)\\qquad (p \\in \\mathbb{N})",
-"lean_read_back": "∀ (p : ℕ), ((TwinPrime p) ↔ ((((Nat.Prime (p))) ∨ ((Nat.Prime ((p + 2)))))))",
+"lean_read_back": "∀ (p : ℕ), ((@TwinPrime p) ↔ ((((Nat.Prime (p))) ∨ ((Nat.Prime ((p + 2)))))))",
 "verified": true,
 "why_not_verified": null
 }
@@ -986,7 +986,7 @@
 {
 "comment": "x is irrational",
 "latex": "\\mathtt{IsIrrational}(x) \\;:\\Longleftrightarrow\\; \\text{for every } n \\in \\mathbb{Z}:\\ x \\neq n\\qquad (x \\in \\mathbb{R})",
-"lean_read_back": "∀ (x : ℝ), ((IsIrrational x) ↔ (∀ n : ℤ, ((x) ≠ (n))))",
+"lean_read_back": "∀ (x : ℝ), ((@IsIrrational x) ↔ (∀ n : ℤ, ((x) ≠ (n))))",
 "verified": true,
 "why_not_verified": null
 }

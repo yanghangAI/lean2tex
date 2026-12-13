@@ -631,17 +631,22 @@ end
 
 /-- A definition made in this file: its variables, their types, its body (all LaTeX),
 whether it is a statement, and its name. -/
-def defForm (n : Name) : M (Option (Array String × Array String × String × Bool × String)) := do
+def defForm (n : Name) : M (Option (Array String × Array String × String × Bool × String × Array Bool)) := do
   let ci ← getConstInfo n
   let some v := ci.value? | return none
   lambdaTelescope v fun xs body => do
     let mut vs := #[]
     let mut tys := #[]
+    let mut shown := #[]
     for x in xs do
       vs := vs.push (varTeX (← x.fvarId!.getUserName))
-      tys := tys.push (← typeTeX (← inferType x))
+      let t := (← inferType x).consumeMData
+      -- a type parameter (`α : Sort u`, `α : Type u`): "α a type", read back as `Sort _`
+      tys := tys.push (← if t.isSort && !t.isProp then pure "TYPE" else typeTeX t)
+      -- the paper names the definition with its explicit arguments only, as Lean prints it
+      shown := shown.push (← x.fvarId!.getDecl).binderInfo.isExplicit
     let r ← render body
-    return some (vs, tys, r.s, ← isProp body, nameTeX n)
+    return some (vs, tys, r.s, ← isProp body, nameTeX n, shown)
 
 end Lean2Tex.Print
 
@@ -1585,18 +1590,21 @@ def runOne (n : Name) (latexOverride : Option String := none)
       pure (some src, if ok then none else w)
   let mut dres := #[]
   for (d, j) in defs do
-    let some (vs, tys, body, isP, lhsTeX) := j | continue
+    let some (vs, tys, body, isP, lhsTeX, shown) := j | continue
     let body := if dres.isEmpty then defBodyOverride.getD body else body
-    let form := lhsTeX ++ (if vs.isEmpty then "" else "(" ++ ", ".intercalate vs.toList ++ ")") ++
+    let args := ((vs.zip shown).filter (·.2)).map (·.1)
+    let form := lhsTeX ++ (if args.isEmpty then "" else "(" ++ ", ".intercalate args.toList ++ ")") ++
       (if isP then " \\;:\\Longleftrightarrow\\; " else " := ") ++ body ++
       (if vs.isEmpty then "" else "\\qquad (" ++ ",\\ ".intercalate
-        ((vs.zip tys).toList.map fun (v, t) => v ++ " \\in " ++ t) ++ ")")
+        ((vs.zip tys).toList.map fun (v, t) =>
+          if t == "TYPE" then v ++ "\\text{ a type}" else v ++ " \\in " ++ t) ++ ")")
     let doc ← findDocString? (← getEnv) d
     let rd : Except String String := do
       let vs' ← vs.mapM Read.readVar
-      let tys' ← tys.mapM Read.readType
+      let tys' ← tys.mapM fun t => if t == "TYPE" then pure "Sort _" else Read.readType t
       let b ← Read.readStatement body
-      let lhs := d.toString ++ String.join (vs'.toList.map (" " ++ ·))
+      -- every argument, hidden ones too: `@` makes them explicit
+      let lhs := "@" ++ d.toString ++ String.join (vs'.toList.map (" " ++ ·))
       let binders := String.join ((vs'.zip tys').toList.map fun (v, t) => "∀ (" ++ v ++ " : " ++ t ++ "), ")
       pure (binders ++ "((" ++ lhs ++ ") " ++ (if isP then "↔" else "=") ++ " (" ++ b ++ "))")
     match rd with

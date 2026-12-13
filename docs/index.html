@@ -300,6 +300,12 @@ $("go").onclick = async () => {
     if (window.matchMedia("(max-width: 1000px)").matches) $("results").scrollIntoView({behavior: "smooth"});
     return;
   }
+  // a document (Verso, Markdown) is not a Lean file: say so, and run nothing
+  if (/^\s*```\s*lean\b/m.test($("code").value) || /^\s*#doc\b/m.test($("code").value)) {
+    current = []; shownSource = null;
+    $("results").innerHTML = '<div class="stale">This looks like a document (it has <code>```lean</code> blocks or <code>#doc</code>), not a Lean file. Paste only the Lean code from its <code>```lean</code> blocks, then press Check.</div>';
+    return;
+  }
   let url;
   try { url = await editorURL(userCode() + "\n\n#paper\n#paper_export\n"); }
   catch (e) { $("results").innerHTML = '<p class="err">' + esc(e.message) + "</p>"; return; }
