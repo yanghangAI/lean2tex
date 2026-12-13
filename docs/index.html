@@ -34,13 +34,10 @@
   @media (min-width: 1001px) { .source { position: sticky; top: .8em; } }
   .bar { display: flex; align-items: center; gap: .6em; padding: .5em .8em; border-bottom: 1px solid var(--line); background: var(--soft); }
   .bar b { font-weight: 600; }
-  .chips { display: flex; flex-wrap: wrap; gap: .35em; padding: .6em .8em; border-bottom: 1px solid var(--line); }
-  .chips .lbl { font-size: .85em; color: var(--muted); margin-right: .2em; align-self: center; }
-  .chip { font: inherit; font-size: .82em; padding: .18em .6em; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); cursor: pointer; }
-  .chip:hover { border-color: var(--accent); }
-  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .bar .sp { flex: 1; }
+  .bar select { font: inherit; font-size: .9em; padding: .25em .5em; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; max-width: 60%; }
   textarea#code { border: 0; resize: vertical; padding: .8em; font: 13.5px/1.5 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; color: var(--ink); outline: none; height: 300px; }
-  @media (min-width: 1001px) { textarea#code { height: calc(100vh - 290px); min-height: 280px; } }
+  @media (min-width: 1001px) { textarea#code { height: calc(100vh - 300px); min-height: 260px; } }
   .run { border-top: 1px solid var(--line); background: var(--soft); padding: .7em .8em; }
   #go { font: inherit; font-weight: 600; padding: .6em 1em; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
   #go:hover { background: #174a85; }
@@ -76,16 +73,21 @@
   .math { overflow-x: auto; padding: .35em 0; font-size: 1.12em; line-height: 2; text-align: center; }
   .mark { display: flex; align-items: center; gap: .5em; flex-wrap: wrap; font-size: .84em; color: var(--lean); }
   .mark .sp { flex: 1; }
+  .mark .steps13 { color: var(--lean); opacity: .85; }
   .says.bad .mark { color: var(--bad); }
   .where { margin-top: .45em; padding-top: .4em; border-top: 1px dashed #b9c6da; }
   .where .math { font-size: 1.02em; }
   .note-c { font-size: .95em; color: var(--said); }
 
-  .check { margin-top: .75em; }
-  .check > .k { display: block; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: .74em; color: #4a4f57; margin-bottom: .25em; }
-  details.row { border-top: 1px solid #eceef1; }
-  details.row:last-of-type { border-bottom: 1px solid #eceef1; }
-  details.row > summary { list-style: none; cursor: pointer; display: flex; gap: .6em; align-items: baseline; padding: .4em .1em; font-size: .92em; }
+  .check { margin-top: .8em; background: var(--youbg); border: 2px solid #e2b93b; border-radius: 10px; padding: .75em .9em .5em; }
+  .check h4 { margin: 0; font-size: 1.12em; color: #5c3d00; }
+  .check .lead { margin: .25em 0 .5em; font-size: .97em; color: #4a3200; }
+  .check .readit { margin: 0 0 .5em; padding: 0; list-style: none; }
+  .check .readit li { background: #fff; border: 1px solid #e9cf8a; border-radius: 8px; padding: .5em .7em; margin: .3em 0; font-size: .95em; }
+  .check .readit li b { color: #5c3d00; }
+  details.row { border-top: 1px solid #ecd9a3; }
+  details.row:last-of-type { border-bottom: 1px solid #ecd9a3; }
+  details.row > summary { list-style: none; cursor: pointer; display: flex; gap: .6em; align-items: baseline; padding: .45em .1em; font-size: .97em; }
   details.row > summary::-webkit-details-marker { display: none; }
   details.row > summary::after { content: "▸"; margin-left: auto; color: var(--muted); font-size: .85em; }
   details.row[open] > summary::after { content: "▾"; }
@@ -93,18 +95,22 @@
   details.row.static > summary::after { content: ""; }
   .tag { flex: none; font-size: .74em; font-weight: 600; padding: .05em .5em; border-radius: 999px; min-width: 6.2em; text-align: center; }
   .tag.lean { color: var(--lean); background: var(--leanbg); }
-  .tag.you { color: var(--you); background: var(--youbg); }
+  .tag.you { color: #fff; background: #b8860b; }
   .tag.bad { color: var(--bad); background: var(--badbg); }
-  .tag.none { color: var(--muted); background: var(--soft); }
+  .tag.none { color: var(--muted); background: #fff; }
   .row .st { font-weight: 600; flex: none; }
   .row .gist { color: #3a3d42; }
-  .row ul { margin: 0 0 .5em; padding-left: 1.3em; font-size: .9em; color: #3a3d42; }
+  .row ul { margin: 0 0 .5em; padding-left: 1.3em; font-size: .93em; color: #3a3d42; }
   .row li { margin: .2em 0; }
   .row li.said { color: var(--said); }
-  .row li.read { list-style: none; margin-left: -1.3em; background: var(--youbg); border-radius: 6px; padding: .4em .6em; }
+  .row li.read { list-style: none; margin-left: -1.3em; background: #fff; border-radius: 6px; padding: .4em .6em; }
   .row li.found { list-style: none; margin-left: -1.3em; background: var(--badbg); border-radius: 6px; padding: .4em .6em; color: #7a1a12; }
   .row li.none { color: var(--muted); }
   .row .desc { color: var(--muted); font-size: .92em; }
+  .row .nmlink { text-decoration: none; font-weight: 600; }
+  .row .nmlink:hover code { text-decoration: underline; }
+  .row .def { margin: .1em 0 .1em .2em; }
+  .row .def code { white-space: pre-wrap; word-break: break-word; }
   .answer { margin: .1em 0 .5em; font-size: .9em; }
   .answer summary { cursor: pointer; color: var(--accent); }
   .same { color: #1a7f37; font-weight: 600; } .diff { color: var(--bad); font-weight: 600; }
@@ -145,15 +151,15 @@
 
 <div class="layout">
   <div class="source">
-    <div class="bar"><b>Lean 4</b></div>
-    <div class="chips" id="examples"><span class="lbl">Examples:</span></div>
+    <div class="bar"><b>Lean 4</b><span class="sp"></span>
+      <select id="examples" aria-label="Examples"><option value="">Examples…</option></select></div>
     <textarea id="code" spellcheck="false" aria-label="Lean code"></textarea>
     <div class="run">
-      <button id="go">Check your file in the Lean web editor ↗</button>
-      <span class="hint">Paste your own Lean file above, then check it. It runs in the free Lean web editor, in a new tab (the first run takes a minute or two). The examples are already checked: pick one.</span>
+      <button id="go">Check</button>
+      <span class="hint">An example's results appear at once. Your own file runs in the free Lean web editor, in a new tab (the first run takes a minute or two).</span>
     </div>
   </div>
-  <main id="results"><p class="placeholder">Loading the examples…</p></main>
+  <main id="results"><p class="placeholder">Press <b>Check</b> to see what this Lean says, and what is yours to check.</p></main>
 </div>
 
 <section class="how">
@@ -232,22 +238,31 @@ function row(cls, tagText, step, gist, items, open) {
 
 function checklist(t) {
   const c = document.createElement("div"); c.className = "check";
-  c.innerHTML = '<span class="k">Your checklist</span>';
-  c.appendChild(t.verified
-    ? row("lean", "checked by Lean", "Steps 1–3", "the whole statement, its brackets and its logic: written out above", "", false)
-    : row("bad", "read in Lean", "Steps 1–3", "not translated: read the statement, its brackets and its logic in Lean", "", false));
+  const reading0 = t.reading_notes || [];
+  c.innerHTML = "<h4>⚠ Your check: Lean did not do this part</h4>" +
+    '<p class="lead">' + (t.verified
+      ? "The maths above is what the Lean says, <b>read literally</b>. Read it that way too, not as you would read a paper: whether it is the theorem you meant is yours to decide, step by step."
+      : "This one is not translated: read the statement in Lean (steps 1–3), then check these.") + "</p>" +
+    (reading0.length ? '<ul class="readit">' + reading0.map(x => "<li><b>How to read it:</b> " + note(x) + "</li>").join("") + "</ul>" : "");
   // step 4: the words
-  const names = (t.names || []).map(n => "<code>" + esc(n.name) + "</code>: " + (n.mathlib_description
-    ? "Mathlib says “" + note(n.mathlib_description) + '” <span class="desc">(its description, not checked by Lean)</span>'
-    : "no description in Mathlib; read its definition (<code>#print " + esc(n.name) + "</code>)"));
+  const docs = n => n.docs || "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=" + encodeURIComponent(n.name) + "#doc";
+  const names = (t.names || []).map(n => '<a class="nmlink" href="' + esc(docs(n)) + '" target="_blank" rel="noopener"><code>' + esc(n.name) + "</code> ↗</a>" +
+    (n.mathlib_description
+      ? '<div class="def">Mathlib says: “' + note(n.mathlib_description) + '” <span class="desc">(its description, not checked by Lean)</span></div>'
+      : '<div class="def desc">No description in Mathlib.</div>') +
+    (n.lean_definition ? '<div class="def">Its Lean definition: <code>' + esc(n.lean_definition) + "</code></div>"
+      : '<div class="def desc">Its full definition is on its Mathlib page (↗).</div>'));
   c.appendChild(names.length
-    ? row("you", "yours", "Step 4 · the words", "what " + (names.length === 1 ? "the kept Lean name means" : "the " + names.length + " kept Lean names mean"), ul(names, "said"), false)
+    ? row("you", "yours", "Step 4 · the words", "what " + (names.length === 1 ? "the kept Lean name means" : "the " + names.length + " kept Lean names mean") + ": open each one", ul(names, "said"), true)
     : row("none", "nothing here", "Step 4 · the words", "no Lean names kept", "", false));
   // step 5: the types
-  const casts = t.hidden_conversions || [];
-  c.appendChild(casts.length
-    ? row("you", "yours", "Step 5 · the types", plural(casts.length, "hidden conversion"), ul(casts.map(note)), false)
-    : row("none", "none listed", "Step 5 · the types", "no hidden conversions in the symbols written out", "", false));
+  const casts = t.hidden_conversions || [], numt = t.number_types || [];
+  const inT = numt.map(x => (x.match(/^In \$([^$]+)\$/) || [])[1]).filter(Boolean);
+  const typesGist = inT.length ? "the numbers are in " + inT.map(x => tex(x, false)).join(", ") : "no numbers";
+  c.appendChild(numt.length || casts.length
+    ? row("you", "yours", "Step 5 · the types", typesGist + (casts.length ? "; " + plural(casts.length, "hidden conversion") : "") + ": the type you meant?",
+        ul(numt.map(note).concat(casts.map(x => "Conversion: " + note(x)))), true)
+    : row("none", "no numbers", "Step 5 · the types", "no numbers in the symbols written out", "", false));
   // step 6: junk values
   const junk = t.junk_values || [];
   c.appendChild(junk.length
@@ -256,16 +271,15 @@ function checklist(t) {
         '<li class="none">Listed only for symbols written out above: a kept name can hide more.</li></ul>', false)
     : row("none", "none listed", "Step 6 · junk values", "none in the symbols written out (a kept name can hide one)", "", false));
   // step 7: compare with the theorem you meant
-  const f = found(t), reading = t.reading_notes || [];
-  const items = reading.map(x => '<li class="read">' + note(x) + "</li>");
+  const f = found(t), items = [];
   if (t.probe) for (const x of t.probe.notes) items.push('<li class="' + (f ? "found" : "none") + '">' + note(x) + "</li>");
   let ans = "";
   if (t.answer) ans = '<details class="answer"><summary>For this example: is it the theorem meant? <span class="k">(a person\'s judgement)</span></summary>' +
     '<span class="' + (t.answer.same ? "same" : "diff") + '">' + (t.answer.same ? "Yes." : "No.") + "</span> " + note(t.answer.why) + "</details>";
   const gist = f ? (t.probe.conditions_never_hold_by ? "its conditions can never all hold" : "Lean proved it by itself: is your theorem that easy?")
-    : "is this the theorem you meant?" + (reading.length ? " First, how to read it" : "");
+    : "is this the theorem you meant?";
   c.appendChild(row(f ? "bad" : "you", f ? "finding" : "yours", "Step 7 · compare", gist,
-    (items.length ? "<ul>" + items.join("") + "</ul>" : "") + ans, f || reading.length > 0));
+    (items.length ? "<ul>" + items.join("") + "</ul>" : "") + ans, f));
   const raw = t.not_translated || [];
   if (raw.length) c.appendChild(row("bad", "read in Lean", "Not translated", plural(raw.length, "part") + " kept as Lean", ul(raw.map(note)), true));
   return c;
@@ -282,7 +296,7 @@ function card(t) {
     note(t.comment) + ' <span class="k">(Lean never reads comments)</span></div>');
   const says = document.createElement("div"); says.className = "says" + (ok ? "" : " bad");
   says.innerHTML = '<span class="k">What the Lean says</span>' + (t.latex ? mathHTML(t.latex) : "") +
-    '<div class="mark"><span>' + (ok ? "✓ Checked by Lean: this says exactly the Lean statement. Not checked: that it is the theorem you meant."
+    '<div class="mark"><span>' + (ok ? "✓ Checked by Lean: this says exactly the Lean statement, with its brackets and its logic (steps 1–3). Not checked: that it is the theorem you meant. That is your check, below."
       : "✗ " + esc(t.why_not_verified || "not verified")) + '</span><span class="sp"></span></div>';
   if (t.latex) says.querySelector(".mark").appendChild(copyBtn(t.latex));
   for (const d of t.definitions || []) {
@@ -340,10 +354,9 @@ function showInSource(name) {
 }
 
 function loadExample(i) {
-  const e = examples[i];
-  $("code").value = e.source;
-  document.querySelectorAll(".chip").forEach((c, j) => c.classList.toggle("on", j === i));
-  render(e.theorems, e.source);
+  $("code").value = examples[i].source;
+  current = []; shownSource = null;
+  $("results").innerHTML = '<p class="placeholder">Press <b>Check</b> to see what this Lean says, and what is yours to check.</p>';
 }
 
 // the file was edited away from what the results show: say so
@@ -351,9 +364,8 @@ $("code").addEventListener("input", () => {
   const stale = shownSource !== null && norm($("code").value) !== norm(shownSource);
   const box = document.querySelector(".stale");
   if (stale && !box && current.length) {
-    $("results").insertAdjacentHTML("afterbegin", '<div class="stale">You have edited the file: the results below are for the version you started from. Check your file in the Lean web editor to see its own.</div>');
+    $("results").insertAdjacentHTML("afterbegin", '<div class="stale">You have edited the file: the results below are for the version you started from. Press Check to see its own.</div>');
   } else if (!stale && box) box.remove();
-  if (stale) document.querySelectorAll(".chip.on").forEach(c => c.classList.remove("on"));
 });
 
 async function getTool() {
@@ -380,7 +392,11 @@ async function openEditor(rest) {
 
 $("go").onclick = async () => {
   const known = examples.findIndex(e => norm(e.source) === norm($("code").value));
-  if (known >= 0) { loadExample(known); return; }
+  if (known >= 0) {
+    render(examples[known].theorems, examples[known].source);
+    if (window.matchMedia("(max-width: 1000px)").matches) $("results").scrollIntoView({behavior: "smooth"});
+    return;
+  }
   await openEditor(userCode() + "\n\n#paper\n#paper_export\n");
   const src = $("code").value;
   current = []; shownSource = null;
@@ -406,17 +422,17 @@ $("go").onclick = async () => {
 
 fetch("examples.json").then(r => r.json()).then(d => {
   examples = d;
-  const box = $("examples");
+  const sel = $("examples");
   d.forEach((e, i) => {
-    const b = document.createElement("button");
-    b.className = "chip"; b.textContent = e.name === "intro" ? "Three theorems" : e.name.replace(/_/g, " ");
-    b.onclick = () => loadExample(i);
-    box.appendChild(b);
+    const o = document.createElement("option");
+    o.value = i; o.textContent = e.name === "intro" ? "Three theorems" : e.name.replace(/_/g, " ");
+    sel.appendChild(o);
   });
+  sel.onchange = () => { if (sel.value !== "") loadExample(+sel.value); sel.value = ""; };
   loadExample(0);
 }).catch(() => {
   $("code").value = "import Mathlib\n\ntheorem sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2 := sorry\n";
-  $("results").innerHTML = '<p class="placeholder">Could not load the examples. Check your file in the Lean web editor.</p>';
+  $("results").innerHTML = '<p class="placeholder">Could not load the examples. Press Check to run your file in the Lean web editor.</p>';
 });
 </script>
 </body>

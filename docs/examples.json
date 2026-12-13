@@ -23,15 +23,22 @@
 "name": "twin_primes",
 "names": [
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Set.Infinite#doc",
+"lean_definition": "Set.Infinite {α : Type u} (s : Set α) : Prop := ¬s.Finite",
 "mathlib_description": "A set is infinite if it is not finite.",
 "name": "Set.Infinite"
 },
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Nat.Prime#doc",
+"lean_definition": "Nat.Prime (p : ℕ) : Prop := Irreducible p",
 "mathlib_description": "`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.",
 "name": "Nat.Prime"
 }
 ],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $p + 2$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -51,8 +58,8 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Set.Infinite`: Mathlib says “A set is infinite if it is not finite.” (its description, not checked by Lean)",
-"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean)"
+"`Set.Infinite`: Mathlib says “A set is infinite if it is not finite.” (its description, not checked by Lean). Its Lean definition: `Set.Infinite {α : Type u} (s : Set α) : Prop := ¬s.Finite`.",
+"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean). Its Lean definition: `Nat.Prime (p : ℕ) : Prop := Irreducible p`."
 ],
 "answer": {
 "same": false,
@@ -71,6 +78,9 @@
 "name": "sq_four",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{R}$: $x^{2}$, $4$, $0$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -111,11 +121,16 @@
 "name": "conv",
 "names": [
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Summable#doc",
+"lean_definition": null,
 "mathlib_description": "`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.",
 "name": "Summable"
 }
 ],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -137,7 +152,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Summable`: Mathlib says “`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.” (its description, not checked by Lean)"
+"`Summable`: Mathlib says “`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.” (its description, not checked by Lean). Read its definition with `#print Summable`."
 ],
 "answer": {
 "same": false,
@@ -162,6 +177,9 @@
 "name": "sq_four",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{R}$: $x^{2}$, $4$, $0$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -206,6 +224,9 @@
 "name": "line_1",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{R}$: $y^{2}$, $0$, $x$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -244,6 +265,9 @@
 "name": "line_2",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{R}$: $y^{2}$, $0$, $x$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -288,6 +312,9 @@
 "name": "div_1",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $6$, $2$, $n$, $3$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -323,6 +350,9 @@
 "name": "div_2",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $6$, $2$, $n$, $3$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -364,6 +394,9 @@
 "name": "le_zero",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{R}$: $\\varepsilon$, $x$, $0$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -408,11 +441,16 @@
 "name": "bdd",
 "names": [
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Continuous#doc",
+"lean_definition": null,
 "mathlib_description": "A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.",
 "name": "Continuous"
 }
 ],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{R}$: $\\lvert f(x) \\rvert$, $f(x + 1)$, $M$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -434,7 +472,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Continuous`: Mathlib says “A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.” (its description, not checked by Lean)"
+"`Continuous`: Mathlib says “A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.” (its description, not checked by Lean). Read its definition with `#print Continuous`."
 ],
 "answer": {
 "same": false,
@@ -459,6 +497,9 @@
 "name": "no_frac",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $2 q^{2}$, $p^{2}$, $0$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -509,15 +550,22 @@
 "name": "twin_primes",
 "names": [
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Set.Infinite#doc",
+"lean_definition": "Set.Infinite {α : Type u} (s : Set α) : Prop := ¬s.Finite",
 "mathlib_description": "A set is infinite if it is not finite.",
 "name": "Set.Infinite"
 },
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Nat.Prime#doc",
+"lean_definition": "Nat.Prime (p : ℕ) : Prop := Irreducible p",
 "mathlib_description": "`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.",
 "name": "Nat.Prime"
 }
 ],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $p + 2$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -537,8 +585,8 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Set.Infinite`: Mathlib says “A set is infinite if it is not finite.” (its description, not checked by Lean)",
-"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean)"
+"`Set.Infinite`: Mathlib says “A set is infinite if it is not finite.” (its description, not checked by Lean). Its Lean definition: `Set.Infinite {α : Type u} (s : Set α) : Prop := ¬s.Finite`.",
+"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean). Its Lean definition: `Nat.Prime (p : ℕ) : Prop := Irreducible p`."
 ],
 "answer": {
 "same": false,
@@ -565,11 +613,16 @@
 "name": "conv",
 "names": [
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Summable#doc",
+"lean_definition": null,
 "mathlib_description": "`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.",
 "name": "Summable"
 }
 ],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -591,7 +644,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Summable`: Mathlib says “`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.” (its description, not checked by Lean)"
+"`Summable`: Mathlib says “`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.” (its description, not checked by Lean). Read its definition with `#print Summable`."
 ],
 "answer": {
 "same": false,
@@ -618,6 +671,9 @@
 "name": "const_of_deriv_zero",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{R}$: $f'(x)$, $f(y)$, $f(x)$, $0$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -662,6 +718,9 @@
 "name": "A",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $n^{2} + 1$, $n + 1$, $0$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -698,6 +757,9 @@
 "name": "B",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $n^{2} + 1$, $n + 1$, $0$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -736,6 +798,9 @@
 "name": "C",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $n^{2} + 1$, $n + 1$, $0$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -778,6 +843,9 @@
 "name": "flt",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $x^{n} + y^{n}$, $z^{n}$, $2$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -820,6 +888,9 @@
 "name": "geom",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\left(\\sum_{i=0}^{n} 2^{i}\\right) + 1$, $2^{n + 1}$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -864,11 +935,16 @@
 "name": "unif",
 "names": [
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Continuous#doc",
+"lean_definition": null,
 "mathlib_description": "A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.",
 "name": "Continuous"
 }
 ],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{R}$: $\\lvert f(x) - f(y) \\rvert$, $\\lvert x - y \\rvert$, $\\varepsilon$, $\\delta$, …."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -890,7 +966,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Continuous`: Mathlib says “A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.” (its description, not checked by Lean)"
+"`Continuous`: Mathlib says “A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.” (its description, not checked by Lean). Read its definition with `#print Continuous`."
 ],
 "answer": {
 "same": false,
@@ -927,6 +1003,9 @@
 "name": "sqrt_two_irrational",
 "names": [],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{R}$: $n$, $x$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -974,11 +1053,16 @@
 "name": "wilson",
 "names": [
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Nat.Prime#doc",
+"lean_definition": "Nat.Prime (p : ℕ) : Prop := Irreducible p",
 "mathlib_description": "`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.",
 "name": "Nat.Prime"
 }
 ],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\left(n \\mathbin{\\dot-} 1\\right)! \\bmod n$."
+],
 "probe": {
 "conditions_never_hold_by": null,
 "notes": [
@@ -998,7 +1082,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean)"
+"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean). Its Lean definition: `Nat.Prime (p : ℕ) : Prop := Irreducible p`."
 ],
 "answer": {
 "same": true,
@@ -1023,27 +1107,40 @@
 "name": "abelian_of_card_sq",
 "names": [
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Group#doc",
+"lean_definition": null,
 "mathlib_description": "A `Group` is a `Monoid` with an operation `⁻¹` satisfying `a⁻¹ * a = 1`.",
 "name": "Group"
 },
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Fintype#doc",
+"lean_definition": null,
 "mathlib_description": "`Fintype α` means that `α` is finite, i.e. there are only finitely many distinct elements of type `α`. The evidence of this is a finset `elems` (a list up to permutation without duplicates), together with a proof that everything of type `α` is in the list.",
 "name": "Fintype"
 },
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Fact#doc",
+"lean_definition": null,
 "mathlib_description": "Wrapper for adding elementary propositions to the type class systems. Warning: this can easily be abused. See the rest of this docstring for details.",
 "name": "Fact"
 },
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Nat.Prime#doc",
+"lean_definition": "Nat.Prime (p : ℕ) : Prop := Irreducible p",
 "mathlib_description": "`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.",
 "name": "Nat.Prime"
 },
 {
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Fintype.card#doc",
+"lean_definition": "Fintype.card (α : Type u_3) [Fintype α] : ℕ := Finset.univ.card",
 "mathlib_description": "`card α` is the number of elements in `α`, defined when `α` is a fintype.",
 "name": "Fintype.card"
 }
 ],
 "not_translated": [],
+"number_types": [
+"In $\\mathbb{N}$ (natural numbers: no negatives, no fractions): $\\mathtt{Fintype{.}card}(G)$, $p^{2}$."
+],
 "probe": null,
 "proof": {
 "axioms": [
@@ -1059,11 +1156,11 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Group`: Mathlib says “A `Group` is a `Monoid` with an operation `⁻¹` satisfying `a⁻¹ * a = 1`.” (its description, not checked by Lean)",
-"`Fintype`: Mathlib says “`Fintype α` means that `α` is finite, i.e. there are only finitely many distinct elements of type `α`. The evidence of this is a finset `elems` (a list up to permutation without duplicates), together with a proof that everything of type `α` is in the list.” (its description, not checked by Lean)",
-"`Fact`: Mathlib says “Wrapper for adding elementary propositions to the type class systems. Warning: this can easily be abused. See the rest of this docstring for details.” (its description, not checked by Lean)",
-"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean)",
-"`Fintype.card`: Mathlib says “`card α` is the number of elements in `α`, defined when `α` is a fintype.” (its description, not checked by Lean)"
+"`Group`: Mathlib says “A `Group` is a `Monoid` with an operation `⁻¹` satisfying `a⁻¹ * a = 1`.” (its description, not checked by Lean). Read its definition with `#print Group`.",
+"`Fintype`: Mathlib says “`Fintype α` means that `α` is finite, i.e. there are only finitely many distinct elements of type `α`. The evidence of this is a finset `elems` (a list up to permutation without duplicates), together with a proof that everything of type `α` is in the list.” (its description, not checked by Lean). Read its definition with `#print Fintype`.",
+"`Fact`: Mathlib says “Wrapper for adding elementary propositions to the type class systems. Warning: this can easily be abused. See the rest of this docstring for details.” (its description, not checked by Lean). Read its definition with `#print Fact`.",
+"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean). Its Lean definition: `Nat.Prime (p : ℕ) : Prop := Irreducible p`.",
+"`Fintype.card`: Mathlib says “`card α` is the number of elements in `α`, defined when `α` is a fintype.” (its description, not checked by Lean). Its Lean definition: `Fintype.card (α : Type u_3) [Fintype α] : ℕ := Finset.univ.card`."
 ],
 "answer": {
 "same": true,

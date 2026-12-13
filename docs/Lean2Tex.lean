@@ -70,6 +70,7 @@ structure St where
   raw : Array String := #[]
   defs : Array Name := #[]
   names : Array Name := #[]   -- Lean names kept as they are (step 4)
+  nums : Array (String × String) := #[]   -- (type, term): what the numbers are computed in (step 5)
 
 abbrev M := StateT St MetaM
 
@@ -412,7 +413,10 @@ partial def renderApp (e : Expr) : M R := do
     let f := varTeX (← id.getUserName)
     if args.isEmpty then return atom f
     return atom (f ++ "(" ++ (← renderArgs args) ++ ")")
-  | .const c _ => renderConst c e args
+  | .const c _ =>
+    let r ← renderConst c e args
+    noteNumbers c e r
+    return r
   | _ =>
     let f ← ppExpr e
     noteRaw (toString f)
@@ -597,6 +601,22 @@ partial def renderConst (c : Name) (e : Expr) (args : Array Expr) : M R := do
       return atom (f.s ++ "'(" ++ x.s ++ ")")
     word c xs
   | _, _ => word c xs
+
+/-- Step 5: record the type each piece of arithmetic is computed in, and the type of each side
+of a relation between numbers, so the reader is told it even when nothing is converted. -/
+partial def noteNumbers (c : Name) (e : Expr) (r : R) : M Unit := do
+  let numType (ty : Expr) : M (Option String) := do
+    let ty := (← instantiateMVars ty).consumeMData
+    if [``Nat, ``Int, ``Rat, ``Real, ``Complex].any ty.isConstOf then return some (← typeTeX ty)
+    return none
+  let push (t s : String) : M Unit := modify fun st =>
+    if st.nums.contains (t, s) then st else { st with nums := st.nums.push (t, s) }
+  if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv, ``HPow.hPow, ``Neg.neg, ``HMod.hMod,
+      ``Nat.factorial, ``abs].contains c then
+    if let some t ← numType (← inferType e) then push t r.s
+  else if [``Eq, ``Ne, ``LT.lt, ``LE.le, ``GT.gt, ``GE.ge, ``Dvd.dvd].contains c then
+    for x in ← explicitArgs e do
+      if let some t ← numType (← inferType x) then push t (← render x).s
 
 /-- Any other name: kept as its Lean name, in typewriter type. -/
 partial def word (c : Name) (xs : Array Expr) : M R := do
@@ -1313,6 +1333,21 @@ def nameDoc (c : Name) : CoreM (Option String) := do
   if para.isEmpty then return none
   return some (if para.length > 320 then (para.take 317).toString ++ "…" else para)
 
+/-- A kept name's own Lean definition, when it is a short one (`Summable f := ∃ a, HasSum f a`):
+Lean's text, not a translation. -/
+def nameDef (c : Name) : MetaM (Option String) := do
+  try
+    let some (.defnInfo d) := (← getEnv).find? c | return none
+    let body ← lambdaTelescope d.value fun _ b => do pure (toString (← ppExpr b))
+    let sig := toString (← PrettyPrinter.ppSignature c).fmt
+    -- drop the universe list after the name: `Set.Infinite.{u} {α : Type u}` → `Set.Infinite {α : Type u}`
+    let pre := c.toString ++ ".{"
+    let rest := ((sig.drop pre.length).toString.dropWhile (· != '}')).toString
+    let sig := if sig.startsWith pre then c.toString ++ (rest.drop 1).toString else sig
+    let s := sig ++ " := " ++ body
+    if s.length ≤ 180 && !s.contains '\n' then return some s else return none
+  catch _ => return none
+
 /-- Run tactic `tac` on a new goal `goal` within a small time budget. True if it closes the
 goal with no error and no `sorry`. Nothing it does is kept. -/
 def tryTactic (goal : Expr) (tac : String) (budget : Nat := 4000) : TermElabM Bool := do
@@ -1392,12 +1427,14 @@ structure Result where
   defs : Array (String × Option String × Option String × Option String)  -- paper, readback, why, comment
   words : Array String
   casts : Array String
+  numTypes : Array String := #[]
   junk : Array String
   raw : Array String
   reading : Array String := #[]  -- notes on how a reader may over-read the statement
   comment : Option String := none  -- the theorem's doc comment: what it is meant to say (unchecked)
   axioms : Option (Array Name) := none  -- what the proof rests on, as `#print axioms` says
   names : Array (Name × Option String) := #[]  -- kept names, with Mathlib's description
+  nameDefs : Array (Name × String) := #[]       -- and their short Lean definitions
   provedBy : Option String := none   -- a quick tactic that proves the statement by itself
   neverBy : Option String := none    -- a quick tactic that shows the conditions never hold
   probed : Bool := false
@@ -1496,6 +1533,23 @@ def solutionSetNote : String :=
   "Read ⊆ as written: every solution of the conditions is among the values on the right. " ++
   "It does not say each value is a solution: “=” would say that too."
 
+/-- Step 5 in words: which type the numbers are in, the largest pieces first (at most four). -/
+def numberNotes (nums : Array (String × String)) : Array String := Id.run do
+  let mut types : Array String := #[]
+  for (t, _) in nums do if !types.contains t then types := types.push t
+  let mut out := #[]
+  for t in types do
+    let terms := (nums.filter (·.1 == t)).map (·.2)
+    -- keep only the largest pieces: drop a term that is part of another one
+    let big := terms.filter fun a => !terms.any fun b => b != a && (b.splitOn a).length > 1
+    let big := big.qsort (fun a b => a.length > b.length)
+    let shown := (big.extract 0 4).toList.map (fun x => "$" ++ x ++ "$")
+    let more := if big.size > 4 then ", …" else ""
+    let hint := if t == "\\mathbb{N}" then " (natural numbers: no negatives, no fractions)"
+      else if t == "\\mathbb{Z}" then " (integers: no fractions)" else ""
+    out := out.push ("In $" ++ t ++ "$" ++ hint ++ ": " ++ ", ".intercalate shown ++ more ++ ".")
+  return out
+
 /-- Print, read back, check: one theorem. -/
 def runOne (n : Name) (latexOverride : Option String := none)
     (defBodyOverride : Option String := none) : TermElabM Result := do
@@ -1552,7 +1606,10 @@ def runOne (n : Name) (latexOverride : Option String := none)
   let comment := (← findDocString? (← getEnv) n).map (·.trimAscii.toString)
   let axioms ← collectAxioms n
   let mut names := #[]
-  for c in st.names do names := names.push (c, ← nameDoc c)
+  let mut nameDefs := #[]
+  for c in st.names do
+    names := names.push (c, ← nameDoc c)
+    if let some d ← nameDef c then nameDefs := nameDefs.push (c, d)
   -- the probe (step 7): only for a full run, not when checking given LaTeX
   let (provedBy, neverBy, probed) ← if latexOverride.isSome then pure (none, none, false) else do
     let t ← instantiateMVars ci.type
@@ -1563,8 +1620,9 @@ def runOne (n : Name) (latexOverride : Option String := none)
       | none => pure none
     pure (p, v, true)
   return { name := n.toString, print, paper, readback, why, defs := dres,
-           words := st.words, casts := st.casts, junk := st.junk, raw := st.raw, reading, comment,
-           axioms := some axioms, names, provedBy, neverBy, probed }
+           words := st.words, casts := st.casts, numTypes := numberNotes st.nums,
+           junk := st.junk, raw := st.raw, reading, comment,
+           axioms := some axioms, names, nameDefs, provedBy, neverBy, probed }
 
 /-- `runOne` for one theorem of a run: each theorem gets its own time budget, and a
 timeout or failure is reported as "not verified" for that theorem only. -/
@@ -1624,10 +1682,13 @@ def probeNotes (r : Result) : Array String := Id.run do
 
 /-- Each kept name, with Mathlib's description. -/
 def nameNotes (r : Result) : Array String :=
-  r.names.map fun (c, d) => match d with
-    | some d => "`" ++ c.toString ++ "`: Mathlib says “" ++ d ++ "” (its description, not checked by Lean)"
-    | none => "`" ++ c.toString ++ "`: no description in Mathlib; read its definition with `#print " ++
-        c.toString ++ "`"
+  r.names.map fun (c, d) =>
+    let defn := match r.nameDefs.find? (·.1 == c) with
+      | some (_, v) => " Its Lean definition: `" ++ v ++ "`."
+      | none => " Read its definition with `#print " ++ c.toString ++ "`."
+    match d with
+    | some d => "`" ++ c.toString ++ "`: Mathlib says “" ++ d ++ "” (its description, not checked by Lean)." ++ defn
+    | none => "`" ++ c.toString ++ "`: no description in Mathlib." ++ defn
 
 /-- The message: typeset where widgets work (the web editor, VS Code), plain text elsewhere.
 It is built around one question: is this the theorem you meant? -/
@@ -1652,6 +1713,7 @@ def message (r : Result) : CoreM MessageData := do
   -- what is still yours to judge, by the steps
   let items : Array (String × String × Array String) := #[
     ("Step 4, names", "name (step 4)", nameNotes r),
+    ("Step 5, the types", "types (step 5)", r.numTypes),
     ("Step 5, hidden conversions", "conversion (step 5)", r.casts),
     ("Step 6, junk values (only for symbols written out above: a name can hide more)",
       "junk value (step 6)", r.junk),
@@ -1723,13 +1785,18 @@ def resultJson (r : Result) : Json :=
       ("latex", toJson form), ("verified", toJson why.isNone), ("why_not_verified", opt why),
       ("lean_read_back", opt rb), ("comment", opt doc)])),
     ("words_to_check", toJson (nameNotes r)),
+    ("number_types", toJson r.numTypes),
     ("hidden_conversions", toJson r.casts),
     ("junk_values", toJson r.junk),
     ("reading_notes", toJson r.reading),
     ("comment", match r.comment with | some c => toJson c | none => Json.null),
     ("not_translated", toJson r.raw),
     ("names", Json.arr (r.names.map fun (c, d) => Json.mkObj [("name", toJson c.toString),
-      ("mathlib_description", match d with | some d => toJson d | none => Json.null)])),
+      ("mathlib_description", match d with | some d => toJson d | none => Json.null),
+      ("lean_definition", match r.nameDefs.find? (·.1 == c) with
+        | some (_, v) => toJson v | none => Json.null),
+      ("docs", toJson ("https://leanprover-community.github.io/mathlib4_docs/find/?pattern=" ++
+        c.toString ++ "#doc"))])),
     ("probe", if !r.probed then Json.null else Json.mkObj [
       ("proved_by", match r.provedBy with | some t => toJson t | none => Json.null),
       ("conditions_never_hold_by", match r.neverBy with | some t => toJson t | none => Json.null),

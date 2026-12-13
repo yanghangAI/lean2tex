@@ -124,7 +124,8 @@ a bracket moved, ℕ division printed as a fraction, *or* printed as *and*, and 
 | | |
 |---|---|
 | **Translated, then checked** | ∀, ∃ and how far each reaches; ⇒, and, or, not, ⇔; variables and their types; numbers; + − · ^; = < ≤ ∣ ∈ ⊆; ⌊a/b⌋ and a ∸ b on ℕ; √, \|x\|, log, exp, π, n!, f′(x), sums over ranges, intervals, sets; definitions from the same file (unfolded) |
-| **Kept as Lean names** | Every other name, such as `Continuous`, `Summable` or `Nat.Prime`, shown with Mathlib's own description (its doc string, not checked by Lean). What it means is for you to judge. |
+| **Kept as Lean names** | Every other name, such as `Continuous`, `Summable` or `Nat.Prime`, shown with Mathlib's own description (its doc string, not checked by Lean), its Lean definition when that is one short line (`Set.Infinite s := ¬s.Finite`), and a link to its Mathlib page. What it means is for you to judge. |
+| **The types** | Which type the numbers are computed in, always (*in ℕ: ⌊1/n²⌋*), not only where Lean converts one: a statement that never leaves ℕ is often the trap. |
 | **Listed for you** | Hidden number conversions, and the junk value of every symbol it writes out (x/0 = 0, 2 − 5 = 0 on ℕ, √x = 0 for x < 0, f′(x) = 0 where f is not differentiable, …). Whether one matters is your call: put the value in and see. A name it keeps can hide a junk value or a convention it never lists (`sSup` of an unbounded set of reals is 0; `dist` on ℝ × ℝ is the max distance). |
 | **Said for you, not checked** | What the proof rests on: `sorry`, Lean's standard axioms, or others, as `#print axioms` says. This is not part of the ✓. |
 
