@@ -91,7 +91,7 @@
   .wait .k { font-size: .85em; margin: .3em 0 .6em; }
   .wait img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; margin: .4em 0; }
   .wait details summary { cursor: pointer; color: var(--accent); }
-  .wait textarea { display: block; margin-top: .6em; width: 100%; height: 4.5em; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: .5em; }
+  .wait textarea { display: block; margin: .2em 0 .6em; width: 100%; height: 4.5em; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: .5em; }
   .err { color: var(--bad); font-size: .9em; }
 
   footer { max-width: 1280px; margin: 2.5em auto 0; padding: 0 1.2em 2.5em; color: var(--muted); font-size: .9em; }
@@ -112,7 +112,7 @@
     <textarea id="code" spellcheck="false" aria-label="Lean code"></textarea>
     <div class="run">
       <button id="go">Check</button>
-      <span class="hint">Your own file runs in the free Lean web editor, on this page.</span>
+      <span class="hint">Your file runs in the free Lean web editor, on this page.</span>
     </div>
   </div>
   <main id="results"><p class="placeholder">Press <b>Check</b>.</p></main>
@@ -231,7 +231,7 @@ function card(t) {
 
 function render(theorems, source) {
   current = theorems; shownSource = source;
-  const out = $("results"); out.innerHTML = "";
+  const out = $("cards") || $("results"); out.innerHTML = "";
   if (!theorems.length) { out.innerHTML = '<p class="placeholder">No theorems found.</p>'; return; }
   if (theorems.length > 1) {
     const s = document.createElement("div"); s.className = "jump";
@@ -294,12 +294,6 @@ async function editorURL(rest) {
 }
 
 $("go").onclick = async () => {
-  const known = examples.findIndex(e => norm(e.source) === norm($("code").value));
-  if (known >= 0) {
-    render(examples[known].theorems, examples[known].source);
-    if (window.matchMedia("(max-width: 1000px)").matches) $("results").scrollIntoView({behavior: "smooth"});
-    return;
-  }
   // a document (Verso, Markdown) is not a Lean file: say so, and run nothing
   if (/^\s*```\s*lean\b/m.test($("code").value) || /^\s*#doc\b/m.test($("code").value)) {
     current = []; shownSource = null;
@@ -310,19 +304,22 @@ $("go").onclick = async () => {
   try { url = await editorURL(userCode() + "\n\n#paper\n#paper_export\n"); }
   catch (e) { $("results").innerHTML = '<p class="err">' + esc(e.message) + "</p>"; return; }
   const src = $("code").value;
+  // an example: its answer key (a person's judgement) joins the cards
+  const ex = examples.find(e => norm(e.source) === norm(src));
   current = []; shownSource = null;
-  // your file runs in the free Lean web editor, here on the page
-  $("results").innerHTML = `<div class="wait">
+  // every file, examples too, runs in the free Lean web editor, here on the page;
+  // the cards go above it, and the editor stays
+  $("results").innerHTML = `<div id="cards"></div><div class="wait">
     <ol class="help">
       <li>Lean checks your file in the editor below. The first run takes a minute or two.</li>
       <li>Click <b>All Messages</b>, under the code. <a class="pic" href="help-embed.jpg" target="_blank">Where? (picture)</a></li>
       <li>Scroll to the end of the messages. Under “For the lean2tex page”, triple-click the block to select
-        all of it, copy it, and paste it in the box under the editor. Your results appear here.
+        all of it, copy it, and paste it here. Your results appear above.
         <a class="pic" href="help-copy.jpg" target="_blank">Where? (picture)</a></li>
     </ol>
-    <iframe id="editor" title="Lean web editor" src="${esc(url)}"></iframe>
-    <textarea id="paste" placeholder='③ Paste the block here: {"lean2tex":1,…}'></textarea>
+    <textarea id="paste" placeholder='Paste the block here: {"lean2tex":1,…}'></textarea>
     <div id="pasteerr" class="err"></div>
+    <iframe id="editor" title="Lean web editor" src="${esc(url)}"></iframe>
     <p class="k"><a href="${esc(url)}" target="_blank" rel="noopener">Open the editor in a new tab instead ↗</a></p></div>`;
   if (window.matchMedia("(max-width: 1000px)").matches) $("results").scrollIntoView({behavior: "smooth"});
   $("paste").addEventListener("input", () => {
@@ -331,7 +328,13 @@ $("go").onclick = async () => {
     try {
       const j = JSON.parse(s.slice(i));
       if (!j.lean2tex || !Array.isArray(j.theorems)) throw new Error();
-      render(j.theorems, src);
+      $("pasteerr").textContent = "";
+      const ths = j.theorems.map(t => {
+        const a = ex && ex.theorems.find(u => short(u.name) === short(t.name));
+        return a && a.answer ? Object.assign({}, t, {answer: a.answer}) : t;
+      });
+      render(ths, src);
+      $("cards").scrollIntoView({behavior: "smooth"});
     } catch (e) {
       $("pasteerr").textContent = s ? "That is not the whole block yet: copy all of it." : "";
     }
