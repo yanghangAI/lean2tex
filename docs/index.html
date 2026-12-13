@@ -56,7 +56,7 @@
   .card h3 .nm { cursor: pointer; }
   .card h3 .nm:hover { text-decoration: underline; }
   /* Meant and Says, one above the other, so you compare by reading down */
-  .ln { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 0 .7em; align-items: center; padding: .3em .6em; border-radius: 8px; }
+  .ln { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 0 .7em; align-items: center; padding: .3em .6em; border-radius: 8px; }
   .ln + .ln { margin-top: .3em; }
   .lab { font-size: .8em; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; line-height: 1.2; }
   .lab small { display: block; font-size: .85em; font-weight: 400; text-transform: none; letter-spacing: 0; }
@@ -84,6 +84,10 @@
   @media (max-width: 600px) { .ln { grid-template-columns: 1fr; } .side { grid-column: 1; justify-content: flex-start; } .items { grid-template-columns: 1fr; } .items > .d { margin-bottom: .3em; } }
 
   .wait { border: 1px solid var(--line); border-radius: 10px; padding: .9em 1em; background: #fbfcfd; }
+  .wait .help { padding-left: 1.3em; margin: .6em 0; }
+  .wait .help li { margin-bottom: .6em; }
+  .wait img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; margin: .4em 0; }
+  .wait details summary { cursor: pointer; color: var(--accent); }
   .wait textarea { width: 100%; height: 6em; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: .5em; }
   .err { color: var(--bad); font-size: .9em; }
 
@@ -149,7 +153,6 @@ const flagged = t => !t.verified || found(t) || (t.not_translated || []).length 
 const ul = (xs, cls = "") => "<ul>" + xs.map(x => "<li" + (cls ? ' class="' + cls + '"' : "") + ">" + x + "</li>").join("") + "</ul>";
 const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
-const OK_TIP = "Lean checked that this maths says exactly the Lean statement: every bracket, quantifier and symbol. Maths it cannot check is never shown.";
 
 // "Head: rest" → [head, rest]; no colon → [fallback, all]
 function split(s, fallback) {
@@ -207,13 +210,12 @@ function card(t) {
   c.innerHTML = '<h3><span class="nm" title="Show it in the Lean file">' + esc(short(t.name)) + "</span></h3>";
   c.querySelector(".nm").onclick = () => showInSource(short(t.name));
   const ok = t.verified;
-  const lab = w => '<span title="' + OK_TIP + '">' + w + "<small>checked by Lean</small></span>";
-  const says = line("says" + (ok ? "" : " bad"), ok ? lab("Says") : "Says",
+  const says = line("says" + (ok ? "" : " bad"), "Says",
     ok ? mathHTML(t.latex) : '<span class="why">✗ Not translated: read this one in Lean.</span> <span class="wh">' + esc(t.why_not_verified || "") + "</span>",
     ok ? [copyBtn(t.latex)] : []);
   c.appendChild(says);
   for (const d of t.definitions || []) {
-    const w = line("says" + (d.verified ? "" : " bad"), d.verified ? lab("where") : "where",
+    const w = line("says" + (d.verified ? "" : " bad"), "where",
       d.verified ? mathHTML(d.latex) : '<span class="why">✗ Not translated: read it in Lean.</span>',
       d.verified ? [copyBtn(d.latex)] : []);
     c.appendChild(w);
@@ -300,9 +302,17 @@ $("go").onclick = async () => {
   const src = $("code").value;
   current = []; shownSource = null;
   $("results").innerHTML = `<div class="wait">
-    <b>Your results are in the Lean web editor</b> (new tab; the first run takes a minute or two). Open <b>All Messages</b> on the right.
-    <details style="margin-top:.6em"><summary>Optional: show them here</summary>
-    <p>Copy the whole last message, “For the translator page”, and paste it here.</p>
+    <b>Your results are in the Lean web editor</b>, in the new tab. The first run takes a minute or two.
+    <ol class="help">
+      <li>On the right, click <b>All Messages</b>.
+        <a href="help-1.jpg" target="_blank"><img src="help-1.jpg" alt="The Lean web editor: on the right, click All Messages"></a></li>
+      <li>Your results are there, one block per theorem: what it says, and what only you can check.
+        If your file uses <code>sorry</code>, Lean's usual “declaration uses sorry” warnings come first.
+        <a href="help-2.jpg" target="_blank"><img src="help-2.jpg" alt="The results, under All Messages"></a></li>
+    </ol>
+    <details><summary>Optional: show them on this page instead</summary>
+    <p>At the end of the messages, select the whole block under “For the translator page” (it is long), copy it, and paste it here.</p>
+    <a href="help-3.jpg" target="_blank"><img src="help-3.jpg" alt="The block to copy, under For the translator page"></a>
     <textarea id="paste" placeholder='Paste here: {"lean2tex":1,…}'></textarea>
     <div id="pasteerr" class="err"></div></details></div>`;
   $("paste").addEventListener("input", () => {

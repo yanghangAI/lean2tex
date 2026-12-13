@@ -5,9 +5,9 @@
 lean2tex is for a mathematician who has a Lean statement (for example, one written by an AI) and
 must decide whether it says the theorem they meant. For each theorem in a Lean file, `#paper` shows:
 
-1. **What the Lean says**, as typeset maths (its *paper form*), checked by Lean: it is shown only
-   after Lean checked that the maths says exactly the Lean statement. Anything it cannot check is
-   marked ✗ ("read this one in Lean") and never shown as maths. Checked is not "right": it is a
+1. **What the Lean says**, as typeset maths (its *paper form*). It is shown only after Lean checked
+   that the maths says exactly the Lean statement, so it carries no mark: only a failure does.
+   Anything Lean cannot check is marked ✗ ("read this one in Lean") and never shown as maths. Checked is not "right": it is a
    translation you can trust, of a statement you still have to judge.
 2. **A short list of what only you can check**: what each kept Lean name means (the first sentence
    of Mathlib's description), numbers in ℕ or ℤ, hidden conversions, junk values, shapes readers
@@ -46,9 +46,9 @@ shows (abridged)
 
 > ### twin_primes
 >
-> **Says** (checked by Lean)
+> **Says**
 > $$\texttt{Set.Infinite}(\{p \in \mathbb{N} : \texttt{TwinPrime}(p)\})$$
-> **where** (checked by Lean)
+> **where**
 > $$\texttt{TwinPrime}(p) \;:\Longleftrightarrow\; \texttt{Nat.Prime}(p) \text{ or } \texttt{Nat.Prime}(p + 2) \qquad (p \in \mathbb{N})$$
 >
 > **⚠ Same theorem? Only you can tell. Check:**

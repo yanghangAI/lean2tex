@@ -1698,7 +1698,7 @@ def wholeTypes (r : Result) : Array String :=
   r.numTypes.filter fun x => x.startsWith "In $\\mathbb{N}$" || x.startsWith "In $\\mathbb{Z}$"
 
 /-- The message: typeset where widgets work (the web editor, VS Code), plain text elsewhere.
-The same design as the page: what it Says (checked by Lean), then a short list of what only you
+The same design as the page: what it Says (shown only when Lean checked it), then a short list of what only you
 can check. A comment is not shown: nobody can tell from it what was meant. -/
 def message (r : Result) : CoreM MessageData := do
   let code (lang tex : String) : String := "\n```" ++ lang ++ "\n" ++ tex ++ "\n```\n"
@@ -1707,12 +1707,12 @@ def message (r : Result) : CoreM MessageData := do
   if let some c := r.comment then
     alt := alt ++ "\n  original statement (its comment): " ++ c.replace "\n" " "
   match r.why with
-  | none => md := md ++ "\n**Says** (checked by Lean)\n\n$$" ++ r.paper ++ "$$\n" ++ code "latex" r.paper
+  | none => md := md ++ "\n**Says**\n\n$$" ++ r.paper ++ "$$\n" ++ code "latex" r.paper
   | some e => md := md ++ "\n**Says:** " ++ failMark e ++ "\n"
   alt := alt ++ "\n  paper form: " ++ r.paper
   for (form, _, why, _) in r.defs do
     match why with
-    | none => md := md ++ "\n**where** (checked by Lean)\n\n$$" ++ form ++ "$$\n" ++ code "latex" form
+    | none => md := md ++ "\n**where**\n\n$$" ++ form ++ "$$\n" ++ code "latex" form
     | some e => md := md ++ "\n**where:** " ++ failMark e ++ "\n"
     alt := alt ++ "\n  where: " ++ (match why with | none => "✓ Lean-checked" | some e => "✗ " ++ e) ++ "\n    " ++ form
   -- what only you can check: just what there is
