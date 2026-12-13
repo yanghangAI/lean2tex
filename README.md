@@ -24,17 +24,17 @@ theorem conv : Summable (fun n : ℕ => 1 / n ^ 2) := sorry
 
 shows
 
-> **twin_primes** — ✓ checked by Lean: the same statement
+> **twin_primes** — ✓ LaTeX checked by Lean: it says exactly the Lean statement
 >
 > $$\texttt{Set.Infinite}(\{p \in \mathbb{N} : \texttt{TwinPrime}(p)\})$$
 >
-> where (a definition in this file) — ✓ checked by Lean
+> where (a definition in this file) — ✓ LaTeX checked by Lean: it says exactly the Lean statement
 >
 > $$\texttt{TwinPrime}(p) \;:\Longleftrightarrow\; \texttt{Nat.Prime}(p) \text{ or } \texttt{Nat.Prime}(p + 2) \qquad (p \in \mathbb{N})$$
 >
 > Its comment says “p and p + 2 are both prime”. Lean never reads comments: only the definition counts.
 >
-> **conv** — ✓ checked by Lean: the same statement
+> **conv** — ✓ LaTeX checked by Lean: it says exactly the Lean statement
 >
 > $$\texttt{Summable}\Bigl(n \in \mathbb{N} \mapsto \Bigl\lfloor \frac{1}{n^{2}} \Bigr\rfloor\Bigr)$$
 >
@@ -63,9 +63,9 @@ to an operation that only accepts the types where the paper meaning holds. A pla
 ℕ's subtraction (which stops at 0), and a fraction is never ℕ's division (which rounds down). So
 a paper form that hides one of these traps cannot pass.
 
-[`test/Planted.lean`](test/Planted.lean) takes paper forms that pass and plants 18 plausible
-printer mistakes in them: a quantifier order swapped, a bracket moved, ℕ division printed as a
-fraction, *or* printed as *and*, and so on. The file compiles only if the check refuses every one.
+[`test/Planted.lean`](test/Planted.lean) takes paper forms that pass and plants 25 plausible
+printer mistakes in them, in both the sentence form and the symbol form: a quantifier order swapped,
+a bracket moved, ℕ division printed as a fraction, *or* printed as *and*, and so on. The file compiles only if the check refuses every one.
 
 ## What it translates, and what it leaves to you
 
