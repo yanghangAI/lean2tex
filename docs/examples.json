@@ -5,6 +5,7 @@
 "theorems": [
 {
 "comment": "There are infinitely many $p$ with $p$ and $p + 2$ both prime.",
+"compare_line": "#paper_compare twin_primes r#\"\\mathtt{Set{.}Infinite}(\\{p \\in \\mathbb{N} : \\mathtt{TwinPrime}(p)\\})\"#",
 "definitions": [
 {
 "comment": "p and p + 2 are both prime",
@@ -20,13 +21,38 @@
 "lean": "twin_primes : {p | TwinPrime p}.Infinite",
 "lean_read_back": "(Set.Infinite ({p : ℕ | (TwinPrime (p))}))",
 "name": "twin_primes",
+"names": [
+{
+"mathlib_description": "A set is infinite if it is not finite.",
+"name": "Set.Infinite"
+},
+{
+"mathlib_description": "`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.",
+"name": "Nat.Prime"
+}
+],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Set.Infinite`: Lean name kept; hover it to check what it means",
-"`Nat.Prime`: Lean name kept; hover it to check what it means"
+"`Set.Infinite`: Mathlib says “A set is infinite if it is not finite.” (its description, not checked by Lean)",
+"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean)"
 ],
 "answer": {
 "same": false,
@@ -35,6 +61,7 @@
 },
 {
 "comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$.",
+"compare_line": "#paper_compare sq_four r#\"\\text{For every } x \\in \\mathbb{R}:\\ \\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -42,7 +69,25 @@
 "lean": "sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2",
 "lean_read_back": "∀ x : ℝ, (((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2))))",
 "name": "sq_four",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -54,6 +99,7 @@
 },
 {
 "comment": "The series $\\sum_{n \\ge 1} 1/n^2$ converges.",
+"compare_line": "#paper_compare conv r#\"\\mathtt{Summable}(\\left(n \\in \\mathbb{N} \\mapsto \\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right))\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
@@ -63,12 +109,35 @@
 "lean": "conv : Summable fun n => 1 / n ^ 2",
 "lean_read_back": "(Summable ((fun n : ℕ => (Lean2Tex.Paper.ndiv (1) (((n) ^ (2)))))))",
 "name": "conv",
+"names": [
+{
+"mathlib_description": "`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.",
+"name": "Summable"
+}
+],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Summable`: Lean name kept; hover it to check what it means"
+"`Summable`: Mathlib says “`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.” (its description, not checked by Lean)"
 ],
 "answer": {
 "same": false,
@@ -83,6 +152,7 @@
 "theorems": [
 {
 "comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$.",
+"compare_line": "#paper_compare sq_four r#\"\\text{For every } x \\in \\mathbb{R}:\\ \\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -90,7 +160,25 @@
 "lean": "sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2",
 "lean_read_back": "∀ x : ℝ, (((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2))))",
 "name": "sq_four",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -108,6 +196,7 @@
 "theorems": [
 {
 "comment": "Every positive real number has a positive square root: for every real $x > 0$ there is $y > 0$ with $y^2 = x$.",
+"compare_line": "#paper_compare line_1 r#\"\\text{For every } x \\in \\mathbb{R}:\\ \\text{if } 0 < x\\text{, then } \\text{there is } y \\in \\mathbb{R}\\text{ such that } \\bigl(\\text{if } 0 < y\\text{, then } y^{2} = x\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -115,7 +204,25 @@
 "lean": "line_1 (x : ℝ) : 0 < x → ∃ y, 0 < y → y ^ 2 = x",
 "lean_read_back": "∀ x : ℝ, ∀ (_ : ((0) < (x))), (∃ y : ℝ, (∀ (_ : ((0) < (y))), (((((y) ^ (2))) = (x)))))",
 "name": "line_1",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -127,6 +234,7 @@
 },
 {
 "comment": "Every positive real number has a positive square root: for every real $x > 0$ there is $y > 0$ with $y^2 = x$.",
+"compare_line": "#paper_compare line_2 r#\"\\text{For every } x \\in \\mathbb{R}\\ \\text{there is } y \\in \\mathbb{R}\\text{ such that } \\bigl(\\text{if } 0 < x\\text{, then } \\bigl(0 < y\\text{ and }y^{2} = x\\bigr)\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -134,7 +242,25 @@
 "lean": "line_2 (x : ℝ) : ∃ y, 0 < x → 0 < y ∧ y ^ 2 = x",
 "lean_read_back": "∀ x : ℝ, ∃ y : ℝ, (∀ (_ : ((0) < (x))), ((((((0) < (y))) ∧ (((((y) ^ (2))) = (x)))))))",
 "name": "line_2",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -152,6 +278,7 @@
 "theorems": [
 {
 "comment": "For every natural number $n$: if $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$.",
+"compare_line": "#paper_compare div_1 r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 2 \\mid n\\text{ and }3 \\mid n\\text{, then } 6 \\mid n\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -159,7 +286,22 @@
 "lean": "div_1 (n : ℕ) : 2 ∣ n → 3 ∣ n → 6 ∣ n",
 "lean_read_back": "∀ n : ℕ, ∀ (_ : ((2) ∣ (n))), ∀ (_ : ((3) ∣ (n))), (((6) ∣ (n)))",
 "name": "div_1",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"Lean proved this statement by itself, with `omega`. Fine if the theorem you meant is that easy; if it is hard, this says less."
+],
+"proved_by": "omega"
+},
+"proof": {
+"axioms": [
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -171,6 +313,7 @@
 },
 {
 "comment": "For every natural number $n$: if $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$.",
+"compare_line": "#paper_compare div_2 r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } \\bigl(\\text{if } 2 \\mid n\\text{, then } 3 \\mid n\\bigr)\\text{, then } 6 \\mid n\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -178,7 +321,22 @@
 "lean": "div_2 (n : ℕ) : (2 ∣ n → 3 ∣ n) → 6 ∣ n",
 "lean_read_back": "∀ n : ℕ, ∀ (_ : (∀ (_ : ((2) ∣ (n))), (((3) ∣ (n))))), (((6) ∣ (n)))",
 "name": "div_2",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -196,6 +354,7 @@
 "theorems": [
 {
 "comment": "For a real number $x$: if $x \\le \\varepsilon$ for every $\\varepsilon > 0$, then $x \\le 0$.",
+"compare_line": "#paper_compare le_zero r#\"\\text{For every } x \\in \\mathbb{R}\\ \\text{for every } \\varepsilon > 0:\\ \\text{if } x \\le \\varepsilon\\text{, then } x \\le 0\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -203,7 +362,25 @@
 "lean": "le_zero (x ε : ℝ) : ε > 0 → x ≤ ε → x ≤ 0",
 "lean_read_back": "∀ x : ℝ, ∀ ε : ℝ, ε > (0) → ∀ (_ : ((x) ≤ (ε))), (((x) ≤ (0)))",
 "name": "le_zero",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -221,6 +398,7 @@
 "theorems": [
 {
 "comment": "A continuous function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ with $f(x + 1) = f(x)$ for all $x$ is bounded.",
+"compare_line": "#paper_compare bdd r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{ and }\\bigl(\\text{for every } x \\in \\mathbb{R}:\\ f(x + 1) = f(x)\\bigr)\\text{, then } \\text{for every } x \\in \\mathbb{R}\\ \\text{there is } M \\in \\mathbb{R}\\text{ such that } \\lvert f(x) \\rvert \\le M\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -228,12 +406,35 @@
 "lean": "bdd (f : ℝ → ℝ) (hf : Continuous f) (hp : ∀ (x : ℝ), f (x + 1) = f x) (x : ℝ) : ∃ M, |f x| ≤ M",
 "lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (Continuous (f))), ∀ (_ : (∀ x : ℝ, (((f ((x + 1)))) = ((f (x)))))), (∀ x : ℝ, ∃ M : ℝ, (((abs ((f (x))))) ≤ (M)))",
 "name": "bdd",
+"names": [
+{
+"mathlib_description": "A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.",
+"name": "Continuous"
+}
+],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"Lean proved this statement by itself, with `aesop`. Fine if the theorem you meant is that easy; if it is hard, this says less."
+],
+"proved_by": "aesop"
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Continuous`: Lean name kept; hover it to check what it means"
+"`Continuous`: Mathlib says “A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.” (its description, not checked by Lean)"
 ],
 "answer": {
 "same": false,
@@ -248,6 +449,7 @@
 "theorems": [
 {
 "comment": "$\\sqrt{2}$ is not a fraction: $\\sqrt{2} \\ne p/q$ for all $p, q \\in \\mathbb{N}$ with $q > 0$.",
+"compare_line": "#paper_compare no_frac r#\"\\text{There are no } p, q \\in \\mathbb{N}\\text{ such that } 0 < q\\text{ and }p^{2} = 2 q^{2}\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -255,7 +457,23 @@
 "lean": "no_frac : ¬∃ p q, 0 < q ∧ p ^ 2 = 2 * q ^ 2",
 "lean_read_back": "(¬ (∃ p : ℕ, ∃ q : ℕ, ((((0) < (q))) ∧ (((((p) ^ (2))) = ((2 * ((q) ^ (2)))))))))",
 "name": "no_frac",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -273,6 +491,7 @@
 "theorems": [
 {
 "comment": "There are infinitely many $p$ with $p$ and $p + 2$ both prime.",
+"compare_line": "#paper_compare twin_primes r#\"\\mathtt{Set{.}Infinite}(\\{p \\in \\mathbb{N} : \\mathtt{TwinPrime}(p)\\})\"#",
 "definitions": [
 {
 "comment": "p and p + 2 are both prime",
@@ -288,13 +507,38 @@
 "lean": "twin_primes : {p | TwinPrime p}.Infinite",
 "lean_read_back": "(Set.Infinite ({p : ℕ | (TwinPrime (p))}))",
 "name": "twin_primes",
+"names": [
+{
+"mathlib_description": "A set is infinite if it is not finite.",
+"name": "Set.Infinite"
+},
+{
+"mathlib_description": "`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.",
+"name": "Nat.Prime"
+}
+],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Set.Infinite`: Lean name kept; hover it to check what it means",
-"`Nat.Prime`: Lean name kept; hover it to check what it means"
+"`Set.Infinite`: Mathlib says “A set is infinite if it is not finite.” (its description, not checked by Lean)",
+"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean)"
 ],
 "answer": {
 "same": false,
@@ -309,6 +553,7 @@
 "theorems": [
 {
 "comment": "The series $\\sum_{n \\ge 1} 1/n^2$ converges.",
+"compare_line": "#paper_compare conv r#\"\\mathtt{Summable}(\\left(n \\in \\mathbb{N} \\mapsto \\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right))\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
@@ -318,12 +563,35 @@
 "lean": "conv : Summable fun n => 1 / n ^ 2",
 "lean_read_back": "(Summable ((fun n : ℕ => (Lean2Tex.Paper.ndiv (1) (((n) ^ (2)))))))",
 "name": "conv",
+"names": [
+{
+"mathlib_description": "`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.",
+"name": "Summable"
+}
+],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Summable`: Lean name kept; hover it to check what it means"
+"`Summable`: Mathlib says “`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.” (its description, not checked by Lean)"
 ],
 "answer": {
 "same": false,
@@ -338,6 +606,7 @@
 "theorems": [
 {
 "comment": "A differentiable function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ with $f' = 0$ everywhere is constant.",
+"compare_line": "#paper_compare const_of_deriv_zero r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\bigl(\\text{for every } x \\in \\mathbb{R}:\\ f'(x) = 0\\bigr)\\text{, then } \\text{for all } x, y \\in \\mathbb{R}:\\ f(x) = f(y)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
@@ -347,7 +616,25 @@
 "lean": "const_of_deriv_zero (f : ℝ → ℝ) (h : ∀ (x : ℝ), deriv f x = 0) (x y : ℝ) : f x = f y",
 "lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (∀ x : ℝ, (((deriv f (x))) = (0)))), (∀ x : ℝ, ∀ y : ℝ, (((f (x))) = ((f (y)))))",
 "name": "const_of_deriv_zero",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -365,6 +652,7 @@
 "theorems": [
 {
 "comment": "Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$.",
+"compare_line": "#paper_compare A r#\"\\text{There is } n \\in \\mathbb{N}\\text{ such that } 0 < n\\text{ and }n + 1 \\mid n^{2} + 1\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -372,7 +660,23 @@
 "lean": "A : ∃ n, 0 < n ∧ n + 1 ∣ n ^ 2 + 1",
 "lean_read_back": "∃ n : ℕ, ((((0) < (n))) ∧ ((((n + 1)) ∣ ((((n) ^ (2)) + 1)))))",
 "name": "A",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -384,6 +688,7 @@
 },
 {
 "comment": "Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$.",
+"compare_line": "#paper_compare B r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 0 < n\\text{ and }n + 1 \\mid n^{2} + 1\\text{, then } n = 1\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -391,7 +696,23 @@
 "lean": "B (n : ℕ) : 0 < n → n + 1 ∣ n ^ 2 + 1 → n = 1",
 "lean_read_back": "∀ n : ℕ, ∀ (_ : ((0) < (n))), ∀ (_ : (((n + 1)) ∣ ((((n) ^ (2)) + 1)))), (((n) = (1)))",
 "name": "B",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [
 "Possible values only. This says that when the conditions after “if” hold, $n$ can only be as stated. It does not say the stated values satisfy the conditions: that is a separate fact, and if nothing satisfies them the statement is true anyway. Example: “if $\\sqrt{x} = -1$, then $x = 1$” is true (squaring gives it), yet $x = 1$ is not a solution, since $\\sqrt{1} = 1$. To say the values are exactly the solutions, a statement uses $\\iff$ or a set: $\\{x : \\ldots\\} = \\{\\ldots\\}$."
 ],
@@ -405,6 +726,7 @@
 },
 {
 "comment": "Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$.",
+"compare_line": "#paper_compare C r#\"\\{n \\in \\mathbb{N} : 0 < n\\text{ and }n + 1 \\mid n^{2} + 1\\} = \\{1\\}\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -412,7 +734,23 @@
 "lean": "C : {n | 0 < n ∧ n + 1 ∣ n ^ 2 + 1} = {1}",
 "lean_read_back": "(({n : ℕ | ((((0) < (n))) ∧ ((((n + 1)) ∣ ((((n) ^ (2)) + 1)))))}) = ({(1)}))",
 "name": "C",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -430,6 +768,7 @@
 "theorems": [
 {
 "comment": "For $n > 2$ there are no positive integers $x, y, z$ with $x^n + y^n = z^n$.",
+"compare_line": "#paper_compare flt r#\"\\text{For all } x, y, z, n \\in \\mathbb{N}:\\ \\text{if } 2 < n\\text{, then } x^{n} + y^{n} \\neq z^{n}\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -437,7 +776,23 @@
 "lean": "flt (x y z n : ℕ) (hn : 2 < n) : x ^ n + y ^ n ≠ z ^ n",
 "lean_read_back": "∀ x : ℕ, ∀ y : ℕ, ∀ z : ℕ, ∀ n : ℕ, ∀ (_ : ((2) < (n))), ((((((x) ^ (n)) + ((y) ^ (n)))) ≠ (((z) ^ (n)))))",
 "name": "flt",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -455,6 +810,7 @@
 "theorems": [
 {
 "comment": "$1 + 2 + 4 + \\cdots + 2^n = 2^{n+1} - 1$.",
+"compare_line": "#paper_compare geom r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\left(\\sum_{i=0}^{n} 2^{i}\\right) + 1 = 2^{n + 1}\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -462,7 +818,25 @@
 "lean": "geom (n : ℕ) : ∑ i ∈ Finset.range (n + 1), 2 ^ i + 1 = 2 ^ (n + 1)",
 "lean_read_back": "∀ n : ℕ, (((((∑ i ∈ Finset.range ((n) + 1), (((2) ^ (i))))) + 1)) = (((2) ^ ((n + 1)))))",
 "name": "geom",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -480,6 +854,7 @@
 "theorems": [
 {
 "comment": "Every continuous function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ is uniformly continuous on $[0, 1]$.",
+"compare_line": "#paper_compare unif r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ such that } \\text{for every } y \\in [0, 1]:\\ \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -487,12 +862,35 @@
 "lean": "unif (f : ℝ → ℝ) (hf : Continuous f) (ε : ℝ) :\n  ε > 0 → ∀ x ∈ Set.Icc 0 1, ∃ δ > 0, ∀ y ∈ Set.Icc 0 1, |x - y| < δ → |f x - f y| < ε",
 "lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (Continuous (f))), (∀ ε : ℝ, ε > (0) → ∀ x ∈ (Set.Icc (0) (1) : Set ℝ), ∃ δ : ℝ, δ > (0) ∧ ∀ y ∈ (Set.Icc (0) (1) : Set ℝ), (∀ (_ : (((abs ((Lean2Tex.Paper.sub (x) (y))))) < (δ))), ((((abs ((Lean2Tex.Paper.sub ((f (x))) ((f (y))))))) < (ε)))))",
 "name": "unif",
+"names": [
+{
+"mathlib_description": "A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.",
+"name": "Continuous"
+}
+],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Continuous`: Lean name kept; hover it to check what it means"
+"`Continuous`: Mathlib says “A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.” (its description, not checked by Lean)"
 ],
 "answer": {
 "same": false,
@@ -507,6 +905,7 @@
 "theorems": [
 {
 "comment": "$\\sqrt{2}$ is irrational.",
+"compare_line": "#paper_compare sqrt_two_irrational r#\"\\mathtt{IsIrrational}(\\sqrt{2})\"#",
 "definitions": [
 {
 "comment": "x is irrational",
@@ -526,7 +925,25 @@
 "lean": "sqrt_two_irrational : IsIrrational √2",
 "lean_read_back": "(IsIrrational ((Real.sqrt (2))))",
 "name": "sqrt_two_irrational",
+"names": [],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
@@ -544,6 +961,7 @@
 "theorems": [
 {
 "comment": "For $n > 1$: $n$ is prime $\\iff (n-1)! \\equiv -1 \\pmod n$.",
+"compare_line": "#paper_compare wilson r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 1 < n\\text{, then } \\bigl(\\mathtt{Nat{.}Prime}(n) \\iff \\left(n \\mathbin{\\dot-} 1\\right)! \\bmod n = n \\mathbin{\\dot-} 1\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
@@ -554,12 +972,33 @@
 "lean": "wilson (n : ℕ) (hn : 1 < n) : Nat.Prime n ↔ (n - 1)! % n = n - 1",
 "lean_read_back": "∀ n : ℕ, ∀ (_ : ((1) < (n))), (((((Nat.Prime (n))) ↔ (((((Nat.factorial (((Lean2Tex.Paper.nsub (n) (1))))) % n)) = ((Lean2Tex.Paper.nsub (n) (1))))))))",
 "name": "wilson",
+"names": [
+{
+"mathlib_description": "`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.",
+"name": "Nat.Prime"
+}
+],
 "not_translated": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Nat.Prime`: Lean name kept; hover it to check what it means"
+"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean)"
 ],
 "answer": {
 "same": true,
@@ -574,6 +1013,7 @@
 "theorems": [
 {
 "comment": "Every group of order $p^2$, for $p$ prime, is abelian.",
+"compare_line": "#paper_compare abelian_of_card_sq r#\"\\text{For every type } G:\\ \\text{if } \\mathtt{Group}(G)\\text{ and }\\mathtt{Fintype}(G)\\text{, then } \\text{for every } p \\in \\mathbb{N}:\\ \\text{if } \\mathtt{Fact}(\\mathtt{Nat{.}Prime}(p))\\text{ and }\\mathtt{Fintype{.}card}(G) = p^{2}\\text{, then } \\text{for all } x, y \\in G:\\ x \\cdot y = y \\cdot x\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -581,16 +1021,49 @@
 "lean": "abelian_of_card_sq.{u_1} (G : Type u_1) [Group G] [Fintype G] (p : ℕ) [Fact (Nat.Prime p)] (h : Fintype.card G = p ^ 2)\n  (x y : G) : x * y = y * x",
 "lean_read_back": "∀ G : Type _, ∀ (_ : (Group (G))), ∀ (_ : (Fintype (G))), (∀ p : ℕ, ∀ (_ : (Fact ((Nat.Prime (p))))), ∀ (_ : (((Fintype.card (G))) = (((p) ^ (2))))), (∀ x : G, ∀ y : G, (((x * y)) = ((y * x)))))",
 "name": "abelian_of_card_sq",
+"names": [
+{
+"mathlib_description": "A `Group` is a `Monoid` with an operation `⁻¹` satisfying `a⁻¹ * a = 1`.",
+"name": "Group"
+},
+{
+"mathlib_description": "`Fintype α` means that `α` is finite, i.e. there are only finitely many distinct elements of type `α`. The evidence of this is a finset `elems` (a list up to permutation without duplicates), together with a proof that everything of type `α` is in the list.",
+"name": "Fintype"
+},
+{
+"mathlib_description": "Wrapper for adding elementary propositions to the type class systems. Warning: this can easily be abused. See the rest of this docstring for details.",
+"name": "Fact"
+},
+{
+"mathlib_description": "`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.",
+"name": "Nat.Prime"
+},
+{
+"mathlib_description": "`card α` is the number of elements in `α`, defined when `α` is a fintype.",
+"name": "Fintype.card"
+}
+],
 "not_translated": [],
+"probe": null,
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Group`: Lean name kept; hover it to check what it means",
-"`Fintype`: Lean name kept; hover it to check what it means",
-"`Fact`: Lean name kept; hover it to check what it means",
-"`Nat.Prime`: Lean name kept; hover it to check what it means",
-"`Fintype.card`: Lean name kept; hover it to check what it means"
+"`Group`: Mathlib says “A `Group` is a `Monoid` with an operation `⁻¹` satisfying `a⁻¹ * a = 1`.” (its description, not checked by Lean)",
+"`Fintype`: Mathlib says “`Fintype α` means that `α` is finite, i.e. there are only finitely many distinct elements of type `α`. The evidence of this is a finset `elems` (a list up to permutation without duplicates), together with a proof that everything of type `α` is in the list.” (its description, not checked by Lean)",
+"`Fact`: Mathlib says “Wrapper for adding elementary propositions to the type class systems. Warning: this can easily be abused. See the rest of this docstring for details.” (its description, not checked by Lean)",
+"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean)",
+"`Fintype.card`: Mathlib says “`card α` is the number of elements in `α`, defined when `α` is a fintype.” (its description, not checked by Lean)"
 ],
 "answer": {
 "same": true,

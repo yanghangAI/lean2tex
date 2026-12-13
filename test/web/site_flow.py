@@ -38,7 +38,7 @@ with sync_playwright() as p:
                 unfolded = True
             except Exception:
                 pass
-        if info.count("checked by Lean") + info.count("NOT verified") >= 4 or "No connection" in info:
+        if info.count("Faithful:") + info.count("NOT verified") >= 4 or "No connection" in info:
             break
         time.sleep(5)
     elapsed = time.time() - t0
@@ -51,6 +51,6 @@ with sync_playwright() as p:
         ed.screenshot(path=f"{out}-info.png", clip=frs[0].frame_element().bounding_box())
     open(f"{out}-info.txt", "w").write(info)
     print("waited", round(elapsed), "s; typeset formulas:", nmath)
-    print("✓:", info.count("checked by Lean"), " ✗:", info.count("NOT verified"),
+    print("✓:", info.count("Faithful:"), " ✗:", info.count("NOT verified"),
           " errors:", len(re.findall(r"\berror\b", info)))
     b.close()

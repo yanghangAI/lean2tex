@@ -1,5 +1,5 @@
 """The translator page's path for your own code, in a real browser:
-type code, press Translate, wait for the web editor, copy the export block, paste it back.
+type code, press Check, wait for the web editor, copy the export block, paste it back.
 
   python test/web/translator_flow.py PAGE_URL OUT_PREFIX [MAX_WAIT_S]
 """
@@ -48,10 +48,12 @@ with sync_playwright() as p:
     ed.screenshot(path=f"{out}-editor.png")
     if block:
         pg.bring_to_front()
+        pg.click(".wait summary")   # the paste box is optional, folded
         pg.fill("#paste", block)
         time.sleep(1)
         print("cards:", pg.evaluate("document.querySelectorAll('.card').length"),
-              "verified:", pg.evaluate("document.querySelectorAll('.badge.ok').length"),
-              "typeset:", pg.evaluate("document.querySelectorAll('#out .katex-display').length"))
+              "faithful:", pg.evaluate("document.querySelectorAll('.badge.faithful').length"),
+              "compare boxes:", pg.evaluate("document.querySelectorAll('.cmp').length"),
+              "typeset:", pg.evaluate("document.querySelectorAll('#out .math .katex').length"))
         pg.screenshot(path=f"{out}-page.png")
     b.close()

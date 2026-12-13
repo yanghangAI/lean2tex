@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lean2tex: Lean → LaTeX translator, checked by Lean</title>
+<title>lean2tex: is this Lean statement the theorem you meant?</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script src="lz-string.min.js"></script>
@@ -73,12 +73,30 @@
     textarea#code { height: 220px; }
     .steps { grid-template-columns: 1fr; }
   }
+  .badge.faithful { color: #2b4c7e; background: #e8eef7; }
+  .sub { font-size: .85em; color: var(--muted); margin: -.2em 0 .4em; }
+  h4 { margin: .8em 0 .2em; font-size: .9em; text-transform: uppercase; letter-spacing: .04em; color: #4a4f57; }
+  .judge { margin: .2em 0 0; }
+  .judge .jstep { font-weight: 600; font-size: .88em; color: #3a3d42; margin: .5em 0 .1em; }
+  .judge ul { margin: 0; padding-left: 1.2em; font-size: .9em; color: #3a3d42; }
+  .judge li { margin: .15em 0; }
+  .judge li.read { list-style: none; margin-left: -1.2em; background: #fff7e0; border-radius: 6px; padding: .4em .6em; }
+  .judge li.found { list-style: none; margin-left: -1.2em; background: #fdecea; border-radius: 6px; padding: .4em .6em; color: #7a1a12; }
+  .judge li.none { color: var(--muted); }
+  .judge code { background: var(--soft); padding: 0 .25em; border-radius: 3px; font-size: .92em; }
+  .desc { color: var(--muted); }
+  .cmp { margin-top: .7em; border: 1px solid #c9d6ea; background: #f6f9fd; border-radius: 8px; padding: .55em .75em; }
+  .cmp textarea { width: 100%; height: 4.5em; font: 12.5px/1.45 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: .45em; margin-top: .35em; }
+  .cmp .preview { overflow-x: auto; padding: .3em 0; text-align: center; min-height: 2em; }
+  .cmp button { font: inherit; font-size: .88em; padding: .35em .7em; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+  .cmp .hint { font-size: .85em; color: var(--muted); }
+  .proof { margin-top: .6rem; padding: .45rem .7rem; border-left: 3px solid #8a8f98; background: #f4f5f7; font-size: .92rem; }
 </style>
 </head>
 <body>
 <header>
   <h1>lean2tex</h1>
-  <p>Lean → LaTeX, and Lean checks every translation. No AI, nothing to install.</p>
+  <p>Is this Lean statement the theorem you meant? See exactly what it says, checked by Lean, and what is still yours to judge. No AI, nothing to install.</p>
   <a class="gh" href="https://github.com/yanghangAI/lean2tex">GitHub</a>
 </header>
 
@@ -92,14 +110,14 @@
     </div>
     <textarea id="code" spellcheck="false" aria-label="Lean code"></textarea>
   </div>
-  <div class="mid"><button id="go">Translate ↓</button></div>
+  <div class="mid"><button id="go">Check ↓</button></div>
   <div class="pane">
     <div class="bar">
-      <span class="lang">LaTeX</span>
+      <span class="lang">What it says, and what you still judge</span>
       <span class="spacer"></span>
       <button id="copyall" hidden>Copy all verified LaTeX</button>
     </div>
-    <div id="out"><p class="placeholder">The checked LaTeX appears here.</p></div>
+    <div id="out"><p class="placeholder">Each theorem appears here: what it says, as maths checked by Lean; what you still judge, by step; and a box to compare it with the theorem you meant.</p></div>
   </div>
 </div>
 
@@ -108,13 +126,20 @@
   <div class="steps">
     <div class="step"><b><span class="n">1</span>Print</b>A Lean program writes each theorem's statement as LaTeX, by fixed rules. This part is not trusted.</div>
     <div class="step"><b><span class="n">2</span>Read back</b>A separate reader turns the LaTeX back into Lean, one symbol at a time, by a small fixed table.</div>
-    <div class="step"><b><span class="n">3</span>Check</b>Lean checks that what the reader got is the <i>same statement</i> as yours. Only then is it marked ✓.</div>
+    <div class="step"><b><span class="n">3</span>Check</b>Lean checks that what the reader got is the <i>same statement</i> as the one in the file. Only then is it marked ✓.</div>
   </div>
-  <p>So a printer mistake shows up as ✗, never as a wrong translation. What you trust is Lean and the reader's
-  table, and <a href="https://github.com/yanghangAI/lean2tex/blob/main/Lean2Tex/Facts.lean">Facts.lean</a> proves
+  <p>So a printer mistake on its own shows up as ✗, not as a wrong translation. What you trust is Lean and the reader,
+  which follows a short, fixed table of symbols (its code is tested against 25 planted mistakes, not proved), and <a href="https://github.com/yanghangAI/lean2tex/blob/main/Lean2Tex/Facts.lean">Facts.lean</a> proves
   what each symbol means, junk values included (on ℕ, ⌊a/b⌋ rounds down and a/0 = 0).
   Logic, numbers, arithmetic, relations, sets and sums are translated. Other Mathlib words stay as their Lean
   names, such as <code>Nat.Prime</code>, because Lean cannot check what a word means in English.</p>
+  <p><b>What you still judge.</b> A faithful translation is not the theorem you meant. Under each theorem,
+  lean2tex lists what is still yours, by the steps of checking a statement: what each kept name means (with
+  Mathlib's own description), hidden conversions, junk values, shapes readers over-read, and a quick probe in which
+  Lean tries to prove the statement by itself or to show its conditions can never hold. A hit means the statement
+  may be true for free; no hit is not a pass. Then <b>compare</b>: edit the paper form into the theorem you meant,
+  and Lean says whether the two are the same, the same up to logic, or which one says more. Every answer comes from
+  Lean; there is no AI.</p>
   <p>Your code runs in the free <a href="https://live.lean-lang.org">Lean web editor</a>, which opens in a new tab;
   the examples above were translated in advance. <a href="examples.html">More examples, and 25 planted mistakes the check refuses.</a></p>
   <p><b>For coding agents and your own machine:</b> a command-line tool gives the same results as JSON, and also
@@ -154,6 +179,39 @@ function texBlock(latex) {
   d.querySelector(".texline").appendChild(copyBtn(latex));
   return d;
 }
+const STEP = {names: "Step 4 · names", casts: "Step 5 · hidden conversions",
+  junk: "Step 6 · junk values (only for symbols written out above: a name can hide more)",
+  read: "Step 7 · how to read it", probe: "Step 7 · a quick probe", raw: "Not translated: read these in Lean"};
+function judgeHTML(t) {
+  const groups = [];
+  const names = (t.names || []).map(n => "<code>" + esc(n.name) + "</code>: " + (n.mathlib_description
+    ? 'Mathlib says “' + note(n.mathlib_description) + '” <span class="desc">(its description, not checked by Lean)</span>'
+    : 'no description in Mathlib; read its definition (<code>#print ' + esc(n.name) + "</code>)"));
+  if (names.length) groups.push([STEP.names, names.map(h => "<li>" + h + "</li>")]);
+  if (t.hidden_conversions.length) groups.push([STEP.casts, t.hidden_conversions.map(x => "<li>" + note(x) + "</li>")]);
+  if (t.junk_values.length) groups.push([STEP.junk, t.junk_values.map(x => "<li>" + note(x) + "</li>")]);
+  if ((t.reading_notes || []).length) groups.push([STEP.read, t.reading_notes.map(x => '<li class="read">' + note(x) + "</li>")]);
+  if (t.probe) {
+    const found = t.probe.proved_by || t.probe.conditions_never_hold_by;
+    groups.push([STEP.probe, t.probe.notes.map(x => '<li class="' + (found ? "found" : "none") + '">' + note(x) + "</li>")]);
+  }
+  if (t.not_translated.length) groups.push([STEP.raw, t.not_translated.map(x => "<li>" + note(x) + "</li>")]);
+  return groups.map(([h, items]) => '<div class="jstep">' + h + "</div><ul>" + items.join("") + "</ul>").join("");
+}
+function compareBox(t) {
+  const d = document.createElement("div"); d.className = "cmp";
+  d.innerHTML = '<b>Step 7 · compare with the theorem you meant.</b> <span class="hint">Edit this LaTeX into the theorem you meant (a name defined in the file can be replaced by what you meant, e.g. <code>\mathtt{Nat{.}Prime}(p)\text{ and }…</code>); Lean then says whether the two are the same, or which one says more.</span>' +
+    '<textarea spellcheck="false"></textarea><div class="preview"></div><button>Compare in Lean ↗</button> <span class="hint">(opens the web editor; the answer is its last message)</span>';
+  const ta = d.querySelector("textarea"), pv = d.querySelector(".preview");
+  ta.value = t.latex;
+  const show = () => { pv.innerHTML = tex("\\displaystyle " + ta.value, false); };
+  ta.addEventListener("input", show); show();
+  d.querySelector("button").onclick = async () => {
+    const name = t.name.replace(/^.*\./, "");
+    openEditor(userCode() + "\n\n#paper_compare " + name + ' r#"' + ta.value + '"#\n');
+  };
+  return d;
+}
 function render(theorems) {
   current = theorems;
   const out = $("out"); out.innerHTML = "";
@@ -161,33 +219,33 @@ function render(theorems) {
   for (const t of theorems) {
     const c = document.createElement("div"); c.className = "card";
     const ok = t.verified;
-    c.innerHTML = "<h3>" + esc(t.name.replace(/^.*\./, "")) + ' <span class="badge ' + (ok ? "ok" : "bad") + '">' +
-      (ok ? "✓ LaTeX = Lean (checked by Lean)" : "✗ LaTeX not verified") + "</span></h3>";
-    if (t.comment) c.insertAdjacentHTML("beforeend", '<div class="orig"><span class="label">Original statement</span> ' +
-      note(t.comment) + ' <span class="label">(its doc comment)</span><div class="label">Not checked: whether the Lean says this is for you to judge. The ✓ above is only about the LaTeX and the Lean.</div></div>');
-    c.appendChild(texBlock(t.latex));
-    if (t.answer) {
-      const d = document.createElement("details"); d.className = "verdict";
-      d.innerHTML = '<summary><b>Original vs Lean:</b> show the answer <span class="label">(a person\'s judgement; Lean cannot check this)</span></summary>' +
-        '<span class="' + (t.answer.same ? "same" : "diff") + '">' + (t.answer.same ? "Same." : "Different.") + "</span> " + note(t.answer.why);
-      c.appendChild(d);
-    }
+    c.innerHTML = "<h3>" + esc(t.name.replace(/^.*\./, "")) + ' <span class="badge ' + (ok ? "faithful" : "bad") + '">' +
+      (ok ? "✓ Faithful translation (checked by Lean)" : "✗ Translation not verified") + "</span></h3>" +
+      '<div class="sub">' + (ok ? "The LaTeX says exactly the Lean statement. Not checked: that it is the theorem you meant."
+        : "Read this one in Lean.") + "</div>";
+    if (t.comment) c.insertAdjacentHTML("beforeend", '<div class="orig"><span class="label">What it is meant to say</span> ' +
+      note(t.comment) + ' <span class="label">(its doc comment; Lean never reads comments)</span></div>');
+    c.insertAdjacentHTML("beforeend", "<h4>What the Lean says</h4>");
+    if (t.latex) c.appendChild(texBlock(t.latex));
     if (!ok && t.why_not_verified) c.insertAdjacentHTML("beforeend", '<div class="why">' + esc(t.why_not_verified) + "</div>");
     for (const d of t.definitions) {
       const w = document.createElement("div"); w.className = "where";
-      w.innerHTML = '<span class="label">where (a definition in the same file) — ' + (d.verified ? "✓ checked" : "✗ not verified") + "</span>";
+      w.innerHTML = '<span class="label">where (a definition in the same file) — ' + (d.verified ? "✓ faithful" : "✗ not verified") + "</span>";
       w.appendChild(texBlock(d.latex));
       if (d.comment) w.insertAdjacentHTML("beforeend", '<div class="comment">Its comment says “' + esc(d.comment.trim()) +
         '”. Lean never reads comments: only the definition counts.</div>');
       c.appendChild(w);
     }
-    const notes = [];
-    for (const s of (t.reading_notes || [])) notes.push({read: true, s});
-    for (const s of t.words_to_check) notes.push("Lean name kept: " + s.split(":")[0] + ". Check what it means in Mathlib.");
-    for (const s of t.hidden_conversions) notes.push(s);
-    for (const s of t.junk_values) notes.push(s);
-    for (const s of t.not_translated) notes.push("Not translated: " + s);
-    if (notes.length) c.insertAdjacentHTML("beforeend", '<ul class="notes">' + notes.map(n => n.read ? '<li class="read"><b>How to read it.</b> ' + note(n.s) + "</li>" : "<li>" + note(n) + "</li>").join("") + "</ul>");
+    const judge = judgeHTML(t);
+    if (judge || (ok && t.latex)) c.insertAdjacentHTML("beforeend", "<h4>What you still judge</h4><div class=\"judge\">" + judge + "</div>");
+    if (ok && t.latex) c.appendChild(compareBox(t));
+    if (t.answer) {
+      const d = document.createElement("details"); d.className = "verdict";
+      d.innerHTML = '<summary><b>Meant vs Lean:</b> show the answer <span class="label">(a person\'s judgement for this example)</span></summary>' +
+        '<span class="' + (t.answer.same ? "same" : "diff") + '">' + (t.answer.same ? "Same." : "Different.") + "</span> " + note(t.answer.why);
+      c.appendChild(d);
+    }
+    if (t.proof) c.insertAdjacentHTML("beforeend", '<div class="proof"><b>The proof</b> <span class="label">(not part of the ✓)</span>: ' + note(t.proof.note) + "</div>");
     out.appendChild(c);
   }
   $("copyall").hidden = !theorems.some(t => t.verified);
@@ -214,30 +272,32 @@ async function getTool() {
   return tool;
 }
 
-$("go").onclick = async () => {
-  const src = $("code").value;
-  const known = examples.find(e => norm(e.source) === norm(src));
-  if (known) { render(known.theorems); return; }
-  const out = $("out");
+// the user's file, without imports and without lean2tex's own commands
+function userCode() {
+  let user = $("code").value.split("\n").filter(l => !l.startsWith("import ")).join("\n").trim();
+  return user.split("\n").filter(l => !/^#paper(_export)?\s*$/.test(l)).join("\n");
+}
+async function openEditor(rest) {
   try {
     const t = await getTool();
-    let user = src.split("\n").filter(l => !l.startsWith("import ")).join("\n").trim();
-    user = user.split("\n").filter(l => !/^#paper(_export)?\s*$/.test(l)).join("\n");
-    const code = t.trimEnd() + "\n\n-- ===== your file =====\n\n" + user + "\n\n#paper\n#paper_export\n";
+    const code = t.trimEnd() + "\n\n-- ===== your file =====\n\n" + rest;
     // the web editor reads #codez= with LZString.decompressFromBase64, without the trailing "="
-    const url = "https://live.lean-lang.org/#codez=" + LZString.compressToBase64(code).replace(/=+$/, "");
-    window.open(url, "_blank");
-  } catch (e) {
-    out.innerHTML = '<p class="err">' + esc(e.message) + "</p>"; return;
-  }
-  out.innerHTML = `<div class="wait">
-    <b>Lean is checking your code in the web editor</b> (a new tab; the first run can take a minute or two).
-    <ol>
-      <li>On the right of the editor, open <b>All Messages</b>. You can read the results there already.</li>
-      <li>To bring them here: in the last message, “For the translator page”, select all of the block, copy it, and paste it below.</li>
-    </ol>
+    window.open("https://live.lean-lang.org/#codez=" + LZString.compressToBase64(code).replace(/=+$/, ""), "_blank");
+  } catch (e) { $("out").insertAdjacentHTML("afterbegin", '<p class="err">' + esc(e.message) + "</p>"); }
+}
+
+$("go").onclick = async () => {
+  const known = examples.find(e => norm(e.source) === norm($("code").value));
+  if (known) { render(known.theorems); return; }
+  await openEditor(userCode() + "\n\n#paper\n#paper_export\n");
+  $("out").innerHTML = `<div class="wait">
+    <b>Your results are in the Lean web editor</b> (a new tab; the first run can take a minute or two).
+    On the right, open <b>All Messages</b>: each theorem shows what it says, what you still judge, and a line to
+    compare it with the theorem you meant (copy it to the end of the file and edit the LaTeX).
+    <details style="margin-top:.6em"><summary>Optional: see them on this page too, with a compare box</summary>
+    <p>In the last message, “For the translator page”, select all of the block, copy it, and paste it here.</p>
     <textarea id="paste" placeholder='Paste here: {"lean2tex":1,…}'></textarea>
-    <div id="pasteerr" class="err"></div></div>`;
+    <div id="pasteerr" class="err"></div></details></div>`;
   $("paste").addEventListener("input", () => {
     const s = $("paste").value.trim();
     const i = s.indexOf("{");

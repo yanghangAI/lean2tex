@@ -10,11 +10,12 @@ not have to trust the code that writes the maths:
 1. the printer writes the paper form by fixed rules (not trusted);
 2. a separate reader turns the paper form back into Lean, one symbol at a time
    (its table is below, at "The reader");
-3. Lean checks that what the reader read is the same statement as yours.
+3. Lean checks that what the reader read is the same statement as the one in the file.
 
-Only paper forms that pass are marked ✓. What you trust: Lean, and the reader's
-symbol table. The meaning of each symbol, junk values included, is proved in
-`Lean2Tex/Facts.lean`.
+Only paper forms that pass are marked ✓. What you trust: Lean, and the reader, which
+follows a short, fixed symbol table. The reader's code is tested (`test/Planted.lean`)
+but not proved to follow its table. The meaning of each symbol, junk values included,
+is proved in `Lean2Tex/Facts.lean`.
 
 Only what can be checked this way is translated: logic, variables and types,
 numbers, arithmetic, relations, and a small table of notation. Every other name
@@ -68,6 +69,7 @@ structure St where
   casts : Array String := #[]
   raw : Array String := #[]
   defs : Array Name := #[]
+  names : Array Name := #[]   -- Lean names kept as they are (step 4)
 
 abbrev M := StateT St MetaM
 
@@ -75,6 +77,8 @@ private def pushU (a : Array String) (s : String) : Array String :=
   if a.contains s then a else a.push s
 
 def noteWord (s : String) : M Unit := modify fun st => { st with words := pushU st.words s }
+def noteName (c : Name) : M Unit :=
+  modify fun st => { st with names := if st.names.contains c then st.names else st.names.push c }
 def noteJunk (s : String) : M Unit := modify fun st => { st with junk := pushU st.junk s }
 def noteCast (s : String) : M Unit := modify fun st => { st with casts := pushU st.casts s }
 def noteRaw (s : String) : M Unit := modify fun st => { st with raw := pushU st.raw s }
@@ -307,7 +311,7 @@ partial def typeTeX (t : Expr) : M String := do
     return a ++ " \\to " ++ b
   if let .const c _ := t.getAppFn then
     let xs ← explicitArgs t
-    noteWord ("`" ++ c.toString ++ "`: Lean name kept; hover it to check what it means")
+    noteName c
     if xs.isEmpty then return nameTeX c
     return nameTeX c ++ "(" ++ (← renderArgs xs) ++ ")"
   let f ← ppExpr t
@@ -594,7 +598,7 @@ partial def word (c : Name) (xs : Array Expr) : M R := do
   if ← isLocalDef c then
     noteDef c
   else
-    noteWord ("`" ++ c.toString ++ "`: Lean name kept; hover it to check what it means")
+    noteName c
   if xs.isEmpty then return atom (nameTeX c)
   return atom (nameTeX c ++ "(" ++ (← renderArgs xs) ++ ")")
 
@@ -1248,29 +1252,112 @@ def elabSource (src : String) : TermElabM Expr := do
   match Parser.runParserCategory (← getEnv) `term src with
   | .error e => throwError "Lean could not parse the read-back: {e}"
   | .ok stx =>
-    let r ← withoutErrToSorry <| Term.withSynthesize <| Term.elabType stx
-    let r ← instantiateMVars r
-    if r.hasSyntheticSorry || r.hasSorry then throwError "the read-back did not elaborate"
-    return r
+    -- Errors Lean logs while elaborating the read-back (some are logged, not thrown,
+    -- such as a missing instance) mean it did not elaborate. They are about lean2tex's
+    -- read-back, not the user's file, so they are kept out of the file's messages.
+    let saved := (← getThe Core.State).messages
+    modifyThe Core.State fun s => { s with messages := {} }
+    try
+      let r ← withoutErrToSorry <| Term.withSynthesize <| Term.elabType stx
+      let r ← instantiateMVars r
+      if (← getThe Core.State).messages.hasErrors || r.hasSyntheticSorry || r.hasSorry then
+        throwError "the read-back did not elaborate"
+      return r
+    finally
+      modifyThe Core.State fun s => { s with messages := saved }
 
 /-- `none` when Lean accepts `src` as the same statement as `orig`, else why not. -/
 def checkSame (orig : Expr) (src : String) : TermElabM (Option String) := do
-  try
+  tryCatchRuntimeEx (do
     let r ← elabSource src
     if ← withNewMCtxDepth (allowLevelAssignments := true) (isDefEq orig r) then return none
-    return some "Lean says the read-back is not the same statement"
-  catch e => return some (← e.toMessageData.toString)
+    return some "Lean says the read-back is not the same statement")
+    (fun e => return some (← e.toMessageData.toString))
 
 /-- `none` when every instance of `src` (`∀ xs, lhs ↔ rhs` or `lhs = rhs`) holds by `rfl`. -/
 def checkRfl (src : String) : TermElabM (Option String) := do
-  try
+  tryCatchRuntimeEx (do
     let r ← elabSource src
     let ok ← forallTelescope r fun _ b => do
       if b.isAppOfArity ``Iff 2 || b.isAppOfArity ``Eq 3 then
         isDefEq b.appFn!.appArg! b.appArg!
       else pure false
-    return if ok then none else some "Lean says the unfolded body is not the definition"
-  catch e => return some (← e.toMessageData.toString)
+    return if ok then none else some "Lean says the unfolded body is not the definition")
+    (fun e => return some (← e.toMessageData.toString))
+
+/-! ## Lean's own help with steps 4 and 7
+
+Nothing here changes the ✓. A kept name gets Mathlib's own description (its doc string,
+which Lean does not check). The probe and the comparison only report what Lean proved;
+when Lean proves nothing, that is "nothing found", never "fine". -/
+
+/-- Mathlib's description of a kept name: its doc string's first paragraph. -/
+def nameDoc (c : Name) : CoreM (Option String) := do
+  let some d ← findDocString? (← getEnv) c | return none
+  let para := ((d.trimAscii.toString.splitOn "\n\n").headD "").replace "\n" " "
+  let para := para.trimAscii.toString
+  if para.isEmpty then return none
+  return some (if para.length > 320 then (para.take 317).toString ++ "…" else para)
+
+/-- Run tactic `tac` on a new goal `goal` within a small time budget. True if it closes the
+goal with no error and no `sorry`. Nothing it does is kept. -/
+def tryTactic (goal : Expr) (tac : String) (budget : Nat := 4000) : TermElabM Bool := do
+  let .ok stx := Parser.runParserCategory (← getEnv) `tactic tac
+    | throwError "lean2tex: bad tactic {tac}"   -- a bug in lean2tex, not in your file
+  let saved ← saveState
+  let msgs := (← getThe Core.State).messages
+  modifyThe Core.State fun st => { st with messages := {} }
+  let ok ← tryCatchRuntimeEx
+    (withTheReader Core.Context (fun c => { c with maxHeartbeats := budget * 1000 }) <|
+      withCurrHeartbeats do
+        let m ← mkFreshExprMVar goal
+        let rest ← withoutErrToSorry <| Tactic.run m.mvarId! (Tactic.evalTactic stx)
+        let v ← instantiateMVars m
+        pure (rest.isEmpty && !v.hasSorry && !v.hasSyntheticSorry &&
+          !(← getThe Core.State).messages.hasErrors))
+    (fun _ => pure false)
+  saved.restore
+  modifyThe Core.State fun st => { st with messages := msgs }
+  return ok
+
+/-- The first tactic of `tacs` that closes `goal`, if any. -/
+def firstTactic (goal : Expr) (tacs : List String) (budget : Nat := 4000) :
+    TermElabM (Option String) := do
+  for t in tacs do
+    if ← tryTactic goal t budget then return some t
+  return none
+
+/-- Rules of logic and notation only: no mathematics. -/
+def logicLemmas : String :=
+  "and_imp, imp_and, forall_and, exists_prop, exists_and_left, exists_and_right, " ++
+  "not_forall, not_exists, not_not, not_and, not_or, or_imp, forall_exists_index, " ++
+  "and_assoc, or_assoc, ne_eq, ge_iff_le, gt_iff_lt, iff_self, implies_true, and_true, " ++
+  "true_and, forall_const, Set.ext_iff, Set.mem_setOf_eq, Set.mem_singleton_iff, " ++
+  "Set.subset_def, Set.mem_Icc, Set.mem_Ico, Set.mem_Ioc, Set.mem_Ioo, Set.mem_Ici, " ++
+  "Set.mem_Iic, Set.mem_Ioi, Set.mem_Iio"
+
+/-- Tactics that use logic only (no arithmetic, no Mathlib theorems). -/
+def logicTactics : List String :=
+  ["exact Iff.rfl", "exact id", "tauto", "(simp only [" ++ logicLemmas ++ "]) <;> done",
+   "(simp only [" ++ logicLemmas ++ "] at *) <;> tauto",
+   "(intro h; (simp only [" ++ logicLemmas ++ "] at *) <;> tauto)"]
+
+/-- Quick automatic proofs: if one proves the statement, it may say less than you meant. -/
+def probeTactics : List String := ["decide", "norm_num", "simp", "omega", "positivity", "aesop"]
+
+/-- Quick automatic proofs that the conditions can never all hold. -/
+def neverTactics : List String :=
+  ["(intros; omega)", "(intros; simp_all)", "(intros; linarith)", "(intros; norm_num at *)",
+   "(intros; aesop)"]
+
+/-- `∀ xs, h₁ → … → False` from a statement with conditions `hᵢ`; none without conditions. -/
+def conditionsGoal (t : Expr) : MetaM (Option Expr) :=
+  forallTelescope t fun xs _ => do
+    let mut any := false
+    for x in xs do
+      if ← isProp (← inferType x) then any := true
+    if !any then return none
+    return some (← mkForallFVars xs (mkConst ``False))
 
 structure Result where
   name : String
@@ -1285,6 +1372,11 @@ structure Result where
   raw : Array String
   reading : Array String := #[]  -- notes on how a reader may over-read the statement
   comment : Option String := none  -- the theorem's doc comment: what it is meant to say (unchecked)
+  axioms : Option (Array Name) := none  -- what the proof rests on, as `#print axioms` says
+  names : Array (Name × Option String) := #[]  -- kept names, with Mathlib's description
+  provedBy : Option String := none   -- a quick tactic that proves the statement by itself
+  neverBy : Option String := none    -- a quick tactic that shows the conditions never hold
+  probed : Bool := false
 
 def verified (r : Result) : Bool := r.why.isNone && r.defs.all (·.2.2.1.isNone)
 
@@ -1370,43 +1462,128 @@ def runOne (n : Name) (latexOverride : Option String := none)
     | .ok src => dres := dres.push (form, some src, ← checkRfl src, doc)
   let reading ← readingNotes ci.type
   let comment := (← findDocString? (← getEnv) n).map (·.trimAscii.toString)
+  let axioms ← collectAxioms n
+  let mut names := #[]
+  for c in st.names do names := names.push (c, ← nameDoc c)
+  -- the probe (step 7): only for a full run, not when checking given LaTeX
+  let (provedBy, neverBy, probed) ← if latexOverride.isSome then pure (none, none, false) else do
+    let t ← instantiateMVars ci.type
+    if t.hasLevelParam then pure (none, none, false) else
+    let p ← firstTactic t probeTactics
+    let v ← match ← conditionsGoal t with
+      | some g => firstTactic g neverTactics
+      | none => pure none
+    pure (p, v, true)
   return { name := n.toString, print, paper, readback, why, defs := dres,
-           words := st.words, casts := st.casts, junk := st.junk, raw := st.raw, reading, comment }
+           words := st.words, casts := st.casts, junk := st.junk, raw := st.raw, reading, comment,
+           axioms := some axioms, names, provedBy, neverBy, probed }
 
-/-- The message: typeset where widgets work (the web editor, VS Code), plain text elsewhere. -/
+/-- `runOne` for one theorem of a run: each theorem gets its own time budget, and a
+timeout or failure is reported as "not verified" for that theorem only. -/
+def runOneSafe (n : Name) (latexOverride : Option String := none) : TermElabM Result :=
+  withCurrHeartbeats <| tryCatchRuntimeEx (runOne n latexOverride) fun e => do
+    let print ← try pure (toString (← PrettyPrinter.ppSignature n).fmt) catch _ => pure n.toString
+    return { name := n.toString, print, paper := "", readback := none,
+             why := some ("lean2tex could not handle this statement: " ++ (← e.toMessageData.toString)),
+             defs := #[], words := #[], casts := #[], junk := #[], raw := #[] }
+
+/-- Lean's three standard axioms: a proof that uses only these is an ordinary proof. -/
+def standardAxioms : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
+
+/-- What the proof rests on, in words: `#print axioms`, read for you. It is not part of the ✓. -/
+def proofNote (axs : Array Name) : String :=
+  let extra := axs.filter (fun a => !standardAxioms.contains a && a != ``sorryAx)
+  let native := extra.filter fun a => (a.toString.splitOn "native_decide").length > 1
+  let extra := extra.filter (!native.contains ·)
+  let names := ", ".intercalate ((extra.toList.map fun a => "`" ++ a.toString ++ "`") ++
+    (if native.isEmpty then [] else ["the one `native_decide` adds (it trusts Lean's compiler)"]))
+  let extra := extra ++ native
+  if axs.contains ``sorryAx then
+    "It uses `sorry`: this file does not prove it." ++
+      (if extra.isEmpty then "" else " It also uses the axioms " ++ names ++ ".")
+  else if axs.isEmpty then
+    "No `sorry`, and no axioms at all (`#print axioms` says the same). " ++
+      "For an AI's proof, also run lake comparator: it checks the proof in a clean setting."
+  else if extra.isEmpty then
+    "No `sorry`, and only Lean's standard axioms (`#print axioms` says the same). " ++
+      "For an AI's proof, also run lake comparator: it checks the proof in a clean setting."
+  else
+    "No `sorry`, but it uses axioms beyond Lean's standard three: " ++ names ++
+      ". An extra axiom can assume anything, so don't count this as a proof."
+
+/-- The line that compares a theorem with the one you meant: copy it, edit the LaTeX. -/
+def compareLine (name paper : String) : String :=
+  "#paper_compare " ++ name ++ " r#\"" ++ paper ++ "\"#"
+
+def faithfulMark : Option String → String
+  | none => "✓ Faithful: Lean checked that this LaTeX says exactly the Lean statement. " ++
+      "Not checked: that it is the theorem you meant."
+  | some e => "✗ LaTeX NOT verified: " ++ e ++ " Read this one in Lean."
+
+/-- What the probe found, in words (step 7). -/
+def probeNotes (r : Result) : Array String := Id.run do
+  let mut out := #[]
+  if let some t := r.neverBy then
+    out := out.push ("Its conditions can never all hold: Lean showed this with `" ++ t ++
+      "`. So the statement is true for free, and says nothing.")
+  if let some t := r.provedBy then
+    out := out.push ("Lean proved this statement by itself, with `" ++ t ++
+      "`. Fine if the theorem you meant is that easy; if it is hard, this says less.")
+  if r.probed && out.isEmpty then
+    out := out.push ("A quick search found no free proof and no impossible conditions. " ++
+      "That is not a pass: compare it with the theorem you meant.")
+  return out
+
+/-- Each kept name, with Mathlib's description. -/
+def nameNotes (r : Result) : Array String :=
+  r.names.map fun (c, d) => match d with
+    | some d => "`" ++ c.toString ++ "`: Mathlib says “" ++ d ++ "” (its description, not checked by Lean)"
+    | none => "`" ++ c.toString ++ "`: no description in Mathlib; read its definition with `#print " ++
+        c.toString ++ "`"
+
+/-- The message: typeset where widgets work (the web editor, VS Code), plain text elsewhere.
+It is built around one question: is this the theorem you meant? -/
 def message (r : Result) : CoreM MessageData := do
-  let mark (w : Option String) : String :=
-    match w with
-    | none => "✓ LaTeX checked by Lean: it says exactly the Lean statement"
-    | some e => "✗ LaTeX NOT verified: " ++ e
-  let code (tex : String) : String := "\n```latex\n" ++ tex ++ "\n```\n"
-  let mut md := "**" ++ r.name ++ "** — " ++ mark r.why ++ "\n"
-  let mut alt := r.name ++ ": " ++ mark r.why
+  let code (lang tex : String) : String := "\n```" ++ lang ++ "\n" ++ tex ++ "\n```\n"
+  let mut md := "### " ++ r.name ++ "\n\n" ++ faithfulMark r.why ++ "\n"
+  let mut alt := r.name ++ ": " ++ faithfulMark r.why
   if let some c := r.comment then
-    md := md ++ "\n*Original statement (its doc comment):* " ++ c ++
-      "\n\n*Not checked: whether the Lean says this is for you to judge.*\n"
+    md := md ++ "\n*What it is meant to say (its comment; Lean never reads comments):* " ++ c ++ "\n"
     alt := alt ++ "\n  original statement (its comment): " ++ c.replace "\n" " "
-  md := md ++ "\n$$" ++ r.paper ++ "$$\n" ++ code r.paper
+  md := md ++ "\n**What the Lean says**\n"
+  if !r.paper.isEmpty then md := md ++ "\n$$" ++ r.paper ++ "$$\n" ++ code "latex" r.paper
   alt := alt ++ "\n  paper form: " ++ r.paper
   for (form, _, why, doc) in r.defs do
-    md := md ++ "\nwhere (a definition in this file) — " ++ mark why ++ "\n\n$$" ++ form ++ "$$\n" ++ code form
-    alt := alt ++ "\n  where: " ++ mark why ++ "\n    " ++ form
+    let short := if why.isNone then "✓ faithful (checked by Lean)" else faithfulMark why
+    md := md ++ "\nwhere (a definition in this file) — " ++ short ++ "\n\n$$" ++ form ++
+      "$$\n" ++ code "latex" form
+    alt := alt ++ "\n  where: " ++ faithfulMark why ++ "\n    " ++ form
     if let some d := doc then
       md := md ++ "\nIts comment says “" ++ d.trimAscii.toString ++
         "”. Lean never reads comments: only the definition counts.\n"
-  let section_ (title : String) (xs : Array String) : String :=
-    if xs.isEmpty then "" else
-      "\n**" ++ title ++ "**\n\n" ++ String.join (xs.toList.map ("- " ++ · ++ "\n"))
-  md := md ++ section_ "How to read it" r.reading
-    ++ section_ "Words to check (step 4): Lean names, kept as they are" r.words
-    ++ section_ "Hidden conversions (step 5)" r.casts
-    ++ section_ "Junk values to think about (step 6)" r.junk
-    ++ section_ "Not translated: read these in Lean" r.raw
-  for w in r.reading do alt := alt ++ "\n  how to read it: " ++ w
-  for w in r.words do alt := alt ++ "\n  word (step 4): " ++ w
-  for w in r.casts do alt := alt ++ "\n  conversion (step 5): " ++ w
-  for w in r.junk do alt := alt ++ "\n  junk value (step 6): " ++ w
-  for w in r.raw do alt := alt ++ "\n  NOT TRANSLATED: " ++ w
+  -- what is still yours to judge, by the steps
+  let items : Array (String × String × Array String) := #[
+    ("Step 4, names", "name (step 4)", nameNotes r),
+    ("Step 5, hidden conversions", "conversion (step 5)", r.casts),
+    ("Step 6, junk values (only for symbols written out above: a name can hide more)",
+      "junk value (step 6)", r.junk),
+    ("Step 7, how to read it", "how to read it (step 7)", r.reading),
+    ("Step 7, a quick probe", "probe (step 7)", probeNotes r),
+    ("Not translated: read these in Lean", "NOT TRANSLATED", r.raw)]
+  md := md ++ "\n**What you still judge**\n"
+  for (title, key, xs) in items do
+    if xs.isEmpty then continue
+    md := md ++ "\n*" ++ title ++ "*\n\n" ++ String.join (xs.toList.map ("- " ++ · ++ "\n"))
+    for x in xs do alt := alt ++ "\n  " ++ key ++ ": " ++ x
+  if !r.paper.isEmpty && r.why.isNone then
+    let line := compareLine r.name r.paper
+    md := md ++ "\n*Step 7, compare with the theorem you meant:* copy this line to the end of " ++
+      "the file and edit the LaTeX into the theorem you meant. Lean then says whether they " ++
+      "are the same.\n" ++ code "lean" line
+    alt := alt ++ "\n  compare: " ++ line
+  if let some axs := r.axioms then
+    md := md ++ "\n**The proof (not part of the ✓)**\n\n" ++ proofNote axs ++ "\n"
+    alt := alt ++ "\n  proof (not part of the ✓): " ++ proofNote axs
   if let some rb := r.readback then alt := alt ++ "\n  read back: " ++ rb
   MessageData.ofComponent ProofWidgets.MarkdownDisplay { contents := md } alt
 
@@ -1441,7 +1618,7 @@ syntax (name := paperCmd) "#paper" (ppSpace ident)? : command
     | none => localTheorems
   if names.isEmpty then logWarning "no theorem in this file"
   for n in names do
-    let msg ← liftTermElabM do message (← runOne n)
+    let msg ← liftTermElabM do message (← runOneSafe n)
     logInfo msg
 
 /-- The result as JSON, for programs and coding agents. -/
@@ -1457,12 +1634,23 @@ def resultJson (r : Result) : Json :=
     ("definitions", Json.arr (r.defs.map fun (form, rb, why, doc) => Json.mkObj [
       ("latex", toJson form), ("verified", toJson why.isNone), ("why_not_verified", opt why),
       ("lean_read_back", opt rb), ("comment", opt doc)])),
-    ("words_to_check", toJson r.words),
+    ("words_to_check", toJson (nameNotes r)),
     ("hidden_conversions", toJson r.casts),
     ("junk_values", toJson r.junk),
     ("reading_notes", toJson r.reading),
     ("comment", match r.comment with | some c => toJson c | none => Json.null),
-    ("not_translated", toJson r.raw)]
+    ("not_translated", toJson r.raw),
+    ("names", Json.arr (r.names.map fun (c, d) => Json.mkObj [("name", toJson c.toString),
+      ("mathlib_description", match d with | some d => toJson d | none => Json.null)])),
+    ("probe", if !r.probed then Json.null else Json.mkObj [
+      ("proved_by", match r.provedBy with | some t => toJson t | none => Json.null),
+      ("conditions_never_hold_by", match r.neverBy with | some t => toJson t | none => Json.null),
+      ("notes", toJson (probeNotes r))]),
+    ("compare_line", if r.paper.isEmpty then Json.null else toJson (compareLine r.name r.paper)),
+    ("proof", match r.axioms with
+      | some axs => Json.mkObj [("uses_sorry", toJson (axs.contains ``sorryAx)),
+          ("axioms", toJson (axs.map (·.toString))), ("note", toJson (proofNote axs))]
+      | none => Json.null)]
 
 /-- `#paper_json name` / `#paper_json`: like `#paper`, but each result is one line
 `LEAN2TEX_JSON {…}` in plain text, for programs and coding agents (see `scripts/lean2tex`). -/
@@ -1473,7 +1661,7 @@ syntax (name := paperJsonCmd) "#paper_json" (ppSpace ident)? : command
     | some id => liftTermElabM do pure #[← realizeGlobalConstNoOverloadWithInfo id]
     | none => localTheorems
   for n in names do
-    let j ← liftTermElabM do pure (resultJson (← runOne n))
+    let j ← liftTermElabM do pure (resultJson (← runOneSafe n))
     logInfo m!"LEAN2TEX_JSON {j.compress}"
 
 /-- `#paper_export`: every theorem's result as one JSON block, to copy into the
@@ -1484,7 +1672,7 @@ syntax (name := paperExport) "#paper_export" : command
   let names ← localTheorems
   let mut js := #[]
   for n in names do
-    js := js.push (← liftTermElabM do pure (resultJson (← runOne n)))
+    js := js.push (← liftTermElabM do pure (resultJson (← runOneSafe n)))
   let j := (Json.mkObj [("lean2tex", Json.num 1), ("theorems", Json.arr js)]).compress
   let md := "**For the translator page:** select all of the block below, copy it, and paste it " ++
     "into the page's result box.\n\n```\n" ++ j ++ "\n```\n"
@@ -1498,8 +1686,101 @@ syntax (name := paperCheckJson) "#paper_check_json " ident str : command
 @[command_elab paperCheckJson] def elabPaperCheckJson : CommandElab := fun stx => do
   let n ← liftTermElabM do realizeGlobalConstNoOverloadWithInfo stx[1]
   let some latex := stx[2].isStrLit? | throwError "expected a string"
-  let j ← liftTermElabM do pure (resultJson (← runOne n (some latex)))
+  let j ← liftTermElabM do pure (resultJson (← runOneSafe n (some latex)))
   logInfo m!"LEAN2TEX_JSON {j.compress}"
+
+/-! ## Compare with the theorem you meant (step 7)
+
+`#paper_compare name r#"latex"#`: you write the theorem you meant as a paper form (start
+from the one `#paper` shows and edit it). The same reader turns it into Lean, and Lean
+compares it with `name`'s statement: the same statement; the same up to logic (proved
+equivalent by rules of logic and notation only, no mathematics); weaker or stronger (one
+implies the other by logic alone); or different (Lean found no link by logic alone). -/
+
+structure Comparison where
+  name : String
+  yours : String
+  theirs : String
+  result : String   -- same | same_by_logic | weaker | stronger | different | unreadable
+  readback : Option String := none
+  why : Option String := none
+  by_ : Option String := none
+
+/-- The paper form `#paper` shows for `n`. -/
+def paperOf (n : Name) : TermElabM String := do
+  let ci ← getConstInfo n
+  let (r, _) ← (Print.render ci.type).run {}
+  let t := r.s
+  return if t.startsWith "\\text{" then "\\text{" ++ (t.drop 6).toString.capitalize else t
+
+def compareOne (n : Name) (latex : String) : TermElabM Comparison := do
+  let theirs ← tryCatchRuntimeEx (paperOf n) (fun _ => pure "")
+  let base : Comparison := { name := n.toString, yours := latex, theirs, result := "unreadable" }
+  match Read.readStatement latex with
+  | .error e => return { base with why := some ("the reader could not read it: " ++ e) }
+  | .ok src =>
+  let meant? ← tryCatchRuntimeEx (Except.ok <$> elabSource src)
+    (fun e => do return .error (← e.toMessageData.toString))
+  match meant? with
+  | .error e => return { base with readback := some src, why := some e }
+  | .ok meant =>
+  let base := { base with readback := some src }
+  let orig ← instantiateMVars (← inferType (← mkConstWithFreshMVarLevels n))
+  if ← withNewMCtxDepth (allowLevelAssignments := true) (isDefEq orig meant) then
+    return { base with result := "same" }
+  if let some t ← firstTactic (mkIff orig meant) logicTactics then
+    return { base with result := "same_by_logic", by_ := some t }
+  -- yours ⇒ the file's: the file's says less (weaker)
+  if let some t ← firstTactic (← mkArrow meant orig) logicTactics then
+    return { base with result := "weaker", by_ := some t }
+  if let some t ← firstTactic (← mkArrow orig meant) logicTactics then
+    return { base with result := "stronger", by_ := some t }
+  return { base with result := "different" }
+
+def comparisonVerdict (c : Comparison) : String :=
+  match c.result with
+  | "same" => "✓ The same statement: Lean checked that yours says exactly what the file's says."
+  | "same_by_logic" => "✓ The same, up to logic: Lean proved them equivalent by rules of logic " ++
+      "and notation alone (no mathematics), with `" ++ c.by_.getD "" ++ "`."
+  | "weaker" => "✗ The file's statement is weaker than yours: yours implies it by logic alone, " ++
+      "but Lean found no way back. A proof of the file's statement is not a proof of yours."
+  | "stronger" => "The file's statement is stronger than yours: it implies yours by logic alone, " ++
+      "but Lean found no way back. If it is proved, so is yours; check it is not false."
+  | "different" => "✗ Lean could not show they are the same by logic alone. They differ, or " ++
+      "differ only by mathematics it did not try. Find where: compare them part by part."
+  | _ => "✗ Lean could not read yours: " ++ c.why.getD "" ++
+      ". Write it with the symbols the paper forms use."
+
+def comparisonJson (c : Comparison) : Json :=
+  let opt (o : Option String) : Json := match o with | some s => toJson s | none => Json.null
+  Json.mkObj [("name", toJson c.name), ("yours", toJson c.yours), ("files", toJson c.theirs),
+    ("result", toJson c.result), ("verdict", toJson (comparisonVerdict c)),
+    ("by", opt c.by_), ("your_read_back", opt c.readback), ("why", opt c.why)]
+
+def comparisonMessage (c : Comparison) : CoreM MessageData :=
+  let md := "### Compare " ++ c.name ++ " with the theorem you meant\n\n" ++
+    "*Yours:*\n\n$$" ++ c.yours ++ "$$\n\n*The file's:*\n\n$$" ++ c.theirs ++ "$$\n\n" ++
+    "**" ++ comparisonVerdict c ++ "**\n"
+  let alt := "compare " ++ c.name ++ ": " ++ comparisonVerdict c ++ "\n  yours: " ++ c.yours ++
+    "\n  the file's: " ++ c.theirs
+  MessageData.ofComponent ProofWidgets.MarkdownDisplay { contents := md } alt
+
+syntax (name := paperCompare) "#paper_compare " ident str : command
+
+@[command_elab paperCompare] def elabPaperCompare : CommandElab := fun stx => do
+  let n ← liftTermElabM do realizeGlobalConstNoOverloadWithInfo stx[1]
+  let some latex := stx[2].isStrLit? | throwError "expected a string"
+  let c ← liftTermElabM do withCurrHeartbeats (compareOne n latex)
+  logInfo (← liftCoreM (comparisonMessage c))
+
+/-- `#paper_compare_json name "latex"`: the same, as one line `LEAN2TEX_JSON {…}`. -/
+syntax (name := paperCompareJson) "#paper_compare_json " ident str : command
+
+@[command_elab paperCompareJson] def elabPaperCompareJson : CommandElab := fun stx => do
+  let n ← liftTermElabM do realizeGlobalConstNoOverloadWithInfo stx[1]
+  let some latex := stx[2].isStrLit? | throwError "expected a string"
+  let c ← liftTermElabM do withCurrHeartbeats (compareOne n latex)
+  logInfo m!"LEAN2TEX_JSON {(comparisonJson c).compress}"
 
 /-- `#paper_read_json "latex"`: the other way, a paper form → the Lean statement it
 means, by the same fixed reader, then elaborated by Lean. -/

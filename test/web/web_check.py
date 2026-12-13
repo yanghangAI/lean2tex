@@ -40,7 +40,7 @@ with sync_playwright() as p:
                 print("unfolded at", round(time.time() - t0), "s")
             except Exception as e:
                 print("could not unfold:", e)
-        n_done = info.count("checked by Lean") + info.count("NOT verified")
+        n_done = info.count("Faithful:") + info.count("NOT verified") + info.count("with the theorem you meant\n")
         if n_done >= (int(sys.argv[4]) if len(sys.argv) > 4 else 3) or "No connection" in info:
             break
         time.sleep(5)
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     # bring the first paper form into view in the message pane
     if frs:
         frs[0].evaluate("""() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-            let n; while (n = w.nextNode()) { if (n.textContent.includes('checked by Lean')) {
+            let n; while (n = w.nextNode()) { if (n.textContent.includes('Faithful')) {
               n.parentElement.scrollIntoView({block: 'start'}); return true; } } return false; }""")
         time.sleep(3)
     pg.screenshot(path=f"{out}-page.png")
@@ -62,5 +62,6 @@ with sync_playwright() as p:
         pg.screenshot(path=f"{out}-info.png", clip=bb)
     open(f"{out}-info.txt", "w").write(info)
     print("waited", round(elapsed), "s; math elements:", nmath)
-    print("✓ count:", info.count("checked by Lean"), " ✗ count:", info.count("NOT verified"))
+    print("✓ count:", info.count("Faithful:"), " ✗ count:", info.count("NOT verified"),
+          " compare count:", info.count("with the theorem you meant\n"))
     b.close()

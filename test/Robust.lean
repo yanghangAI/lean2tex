@@ -1,0 +1,9 @@
+import Mathlib
+import Lean2Tex
+
+/-! Statements lean2tex can't read back must fail alone, as ✗, without errors in the file
+and without stopping the theorems after them (`test/robust_test.py` runs this file). -/
+
+theorem robust_tsum : ∑' n : ℕ, (1 : ℝ) / ((n : ℝ) + 1) ^ 2 = Real.pi ^ 2 / 6 := sorry
+theorem robust_rpow : ∀ x : ℝ, (x ^ ((1 : ℝ) / 3)) ^ 3 = x := sorry
+theorem robust_after (n : ℕ) (h : 0 < n) : n - 1 + 1 = n := sorry

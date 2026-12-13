@@ -1,6 +1,6 @@
 ---
 name: lean2tex
-description: Turn Lean 4 theorem statements into LaTeX that Lean has checked says exactly the same thing, turn LaTeX statements into Lean, or check that a LaTeX statement (yours or a person's) matches a Lean theorem. Use when writing up, explaining or reviewing Lean/Mathlib statements in maths notation, or when formalizing a statement given in LaTeX.
+description: Turn Lean 4 theorem statements into LaTeX that Lean has checked says exactly the same thing, list what a reader must still judge (names with Mathlib's descriptions, conversions, junk values, a probe for statements that are true for free), compare a Lean theorem with the theorem someone meant, turn LaTeX into Lean, or check LaTeX against a theorem. Use when writing up, explaining or reviewing Lean/Mathlib statements, checking an AI's formal statement, or formalizing a statement given in LaTeX.
 ---
 
 # lean2tex
@@ -23,6 +23,14 @@ Run it from inside a Lean project that requires lean2tex (see below). Commands p
 ## Check LaTeX against a theorem
     lean2tex check path/File.lean --name my_thm --latex '…'
 
+## Compare a theorem with the theorem someone meant
+    lean2tex compare path/File.lean --name my_thm --latex 'THE THEOREM MEANT, as a paper form'
+`result`: `same` (definitionally), `same_by_logic` (proved equivalent by logic rules only),
+`weaker` (the meant one implies the file's, not back: the file's says less), `stronger`,
+`different` (no link by logic alone), `unreadable`. Only logic is used, so `different` can
+also mean "equivalent only by mathematics": then compare part by part. Start from the file's
+own `latex` and edit it; that keeps it in the reader's grammar.
+
 ## Rules for you, the agent
 - Use `latex` only when `verified` is true. If it is false, say so; do not repair the
   LaTeX by hand and present it as checked. Use `check` on any LaTeX you write yourself.
@@ -35,7 +43,16 @@ Run it from inside a Lean project that requires lean2tex (see below). Commands p
   says only that 1 is the only possible value, not that 1 satisfies the conditions. Pass them on;
   do not describe such a theorem as "the solutions are …".
 - Always pass on `junk_values` and `hidden_conversions` to the reader (e.g. ⌊a/b⌋ on ℕ
-  rounds down and a/0 = 0; √x = 0 for x < 0).
+  rounds down and a/0 = 0; √x = 0 for x < 0). They cover only symbols the tool writes out:
+  a kept name (`sSup`, `dist`, …) can hide one, so check those names yourself.
+- `proof`: what the proof rests on (`uses_sorry`, `axioms`, `note`), as `#print axioms` says. It
+  is not part of `verified`. Never call a statement proved because its `latex` is verified.
+- `verified` means *faithful*: the LaTeX says exactly the Lean statement. It never means the
+  statement is the theorem meant. To answer that, use `compare`, and pass on the lists below.
+- `names`: each kept Lean name with `mathlib_description` (Mathlib's doc string, unchecked).
+- `probe`: `proved_by` (a quick tactic proved the statement by itself: easy, or true for free)
+  and `conditions_never_hold_by` (its conditions contradict each other: true for free). Report
+  either as a warning. No hit means nothing was found, not that the statement is right.
 - `definitions` lists definitions from the same file, unfolded and checked; a
   definition's doc comment is not checked (Lean never reads comments).
 - Exit code: 0 all verified, 1 some not verified, 2 Lean or usage error.

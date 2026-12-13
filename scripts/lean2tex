@@ -16,6 +16,13 @@ LaTeX → Lean, and checking LaTeX written by someone else (a person or an AI):
   lean2tex check --module MyProj.Basic --name my_thm --latex 'LATEX'
       verified = this LaTeX says exactly my_thm's statement
 
+Comparing with the theorem you meant (step 7):
+  lean2tex compare FILE.lean --name my_thm --latex 'LATEX'
+      LATEX = the theorem you meant, as a paper form (edit the one lean2tex prints).
+      result: same | same_by_logic (proved equivalent by logic rules only) |
+      weaker (yours implies the file's, not back) | stronger | different | unreadable.
+      Exit code 0 only for same / same_by_logic.
+
   --format json   (default) one JSON object per file, with a list of theorems
   --format tex    only the LaTeX, one line per verified theorem: `name<TAB>latex`
   --format text   readable summary
@@ -26,7 +33,9 @@ Each theorem's JSON:
   name, lean (Lean's print), latex, verified (Lean checked the LaTeX says exactly
   the Lean statement), why_not_verified, lean_read_back, definitions (from the
   same file, unfolded and checked), words_to_check, hidden_conversions,
-  junk_values, not_translated.
+  junk_values, reading_notes, not_translated, names (with Mathlib's description),
+  probe (proved_by, conditions_never_hold_by, notes), compare_line, proof (uses_sorry, axioms, note: what `#print axioms`
+  says; not part of `verified`).
 
 Only use `latex` when `verified` is true. Exit code: 0 all verified,
 1 some not verified, 2 Lean or usage error.
@@ -95,7 +104,7 @@ def main(argv):
     fmt, project, names, module = "json", None, [], None
     files, latex, imports_ = [], None, []
     mode = "print"
-    if args and args[0] in ("read", "check"):
+    if args and args[0] in ("read", "check", "compare"):
         mode = args.pop(0)
     while args:
         a = args.pop(0)
@@ -133,8 +142,8 @@ def main(argv):
         else:
             print(r["lean"] if r["ok"] else "NOT READ: " + r["error"])
         return 0 if r["ok"] else 1
-    if mode == "check" and (latex is None or len(names) != 1):
-        print("lean2tex check: needs --name and --latex", file=sys.stderr)
+    if mode in ("check", "compare") and (latex is None or len(names) != 1):
+        print(f"lean2tex {mode}: needs --name and --latex", file=sys.stderr)
         return 2
     if fmt not in ("json", "tex", "text") or (not files and not module):
         print(__doc__, file=sys.stderr)
@@ -147,6 +156,8 @@ def main(argv):
     def commands():
         if mode == "check":
             return f"#paper_check_json {names[0]} {lean_str(latex)}\n"
+        if mode == "compare":
+            return f"#paper_compare_json {names[0]} {lean_str(latex)}\n"
         return "".join(f"#paper_json {n}\n" for n in names) if names else "#paper_json\n"
 
     jobs = []
@@ -160,6 +171,17 @@ def main(argv):
         imports, body = split_header(open(fpath).read())
         code = "\n".join(imports + ["import Lean2Tex", ""]) + body + "\n\n" + commands()
         jobs.append((fpath, code))
+
+    if mode == "compare":
+        results, errors = run_lean(project, jobs[0][1])
+        c = results[0] if results else {"result": "error", "verdict": "; ".join(errors)}
+        if fmt == "json":
+            print(json.dumps(c, ensure_ascii=False, indent=1))
+        else:
+            print(c["verdict"])
+        if errors and not results:
+            return 2
+        return 0 if c["result"] in ("same", "same_by_logic") else 1
 
     reports, all_ok, any_error = [], True, False
     for label, code in jobs:
@@ -189,9 +211,14 @@ def main(argv):
                 print(f"  {r['name']}: {mark}\n    {r['latex']}")
                 for d in r["definitions"]:
                     print(f"    where ({'✓' if d['verified'] else '✗'}): {d['latex']}")
-                for key in ("words_to_check", "hidden_conversions", "junk_values", "not_translated"):
-                    for x in r[key]:
+                for key in ("words_to_check", "hidden_conversions", "junk_values", "reading_notes",
+                            "not_translated"):
+                    for x in r.get(key) or []:
                         print(f"    [{key}] {x}")
+                for x in (r.get("probe") or {}).get("notes", []):
+                    print(f"    [probe] {x}")
+                if r.get("proof"):
+                    print(f"    [proof, not part of the check] {r['proof']['note']}")
     if any_error:
         return 2
     return 0 if all_ok else 1
