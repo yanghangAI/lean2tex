@@ -1300,18 +1300,17 @@ def runOne (n : Name) (latexOverride : Option String := none)
 def message (r : Result) : CoreM MessageData := do
   let mark (w : Option String) : String :=
     match w with
-    | none => "✓ checked by Lean: the same statement"
-    | some e => "✗ NOT verified: " ++ e
+    | none => "✓ LaTeX checked by Lean: it says exactly the Lean statement"
+    | some e => "✗ LaTeX NOT verified: " ++ e
   let code (tex : String) : String := "\n```latex\n" ++ tex ++ "\n```\n"
   let mut md := "**" ++ r.name ++ "** — " ++ mark r.why ++ "\n"
   let mut alt := r.name ++ ": " ++ mark r.why
   if let some c := r.comment then
-    md := md ++ "\n*Original statement (its comment, not checked):* " ++ c ++ "\n"
+    md := md ++ "\n*Original statement (its doc comment):* " ++ c ++
+      "\n\n*Not checked: whether the Lean says this is for you to judge.*\n"
     alt := alt ++ "\n  original statement (its comment): " ++ c.replace "\n" " "
   md := md ++ "\n$$" ++ r.paper ++ "$$\n" ++ code r.paper
   alt := alt ++ "\n  paper form: " ++ r.paper
-  if r.comment.isSome then
-    md := md ++ "\nLean never reads comments: compare the comment with the form above.\n"
   for (form, _, why, doc) in r.defs do
     md := md ++ "\nwhere (a definition in this file) — " ++ mark why ++ "\n\n$$" ++ form ++ "$$\n" ++ code form
     alt := alt ++ "\n  where: " ++ mark why ++ "\n    " ++ form

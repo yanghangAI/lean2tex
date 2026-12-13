@@ -27,7 +27,11 @@
 "words_to_check": [
 "`Set.Infinite`: Lean name kept; hover it to check what it means",
 "`Nat.Prime`: Lean name kept; hover it to check what it means"
-]
+],
+"answer": {
+"same": false,
+"why": "The comment says both are prime, but the definition says or: $p$ prime or $p + 2$ prime."
+}
 },
 {
 "comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$.",
@@ -42,7 +46,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "The $\\iff$ takes in the most: $(0 \\le x \\Rightarrow x^2 = 4) \\iff x = 2$. $x = -2$ breaks it."
+}
 },
 {
 "comment": "The series $\\sum_{n \\ge 1} 1/n^2$ converges.",
@@ -61,7 +69,11 @@
 "why_not_verified": null,
 "words_to_check": [
 "`Summable`: Lean name kept; hover it to check what it means"
-]
+],
+"answer": {
+"same": false,
+"why": "$1/n^2$ divides natural numbers: it rounds down, so it is $0$ for $n \\ge 2$."
+}
 }
 ]
 },
@@ -82,7 +94,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "The $\\iff$ takes in the most: $(0 \\le x \\Rightarrow x^2 = 4) \\iff x = 2$. $x = -2$ breaks it."
+}
 }
 ]
 },
@@ -103,7 +119,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "Take $y = 0$: then $0 < y$ is false, so the line holds for free, for every $x$. It says nothing about square roots."
+}
 },
 {
 "comment": "Every positive real number has a positive square root: for every real $x > 0$ there is $y > 0$ with $y^2 = x$.",
@@ -118,7 +138,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": true,
+"why": "Whenever $x > 0$, $y$ must really be positive and square to $x$. For $x \\le 0$ it holds for free, and the original says nothing about those $x$."
+}
 }
 ]
 },
@@ -139,7 +163,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": true,
+"why": "If $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$."
+}
 },
 {
 "comment": "For every natural number $n$: if $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$.",
@@ -154,7 +182,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "It has one assumption, $2 \\mid n \\Rightarrow 3 \\mid n$. Try $n = 3$: the assumption holds (2 does not divide 3), but $6 \\nmid 3$. So it is false."
+}
 }
 ]
 },
@@ -175,7 +207,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "The for every $\\varepsilon$ takes in the arrow: for each $\\varepsilon > 0$ on its own, $x \\le \\varepsilon \\Rightarrow x \\le 0$. $x = \\varepsilon = 1$ breaks it."
+}
 }
 ]
 },
@@ -198,7 +234,11 @@
 "why_not_verified": null,
 "words_to_check": [
 "`Continuous`: Lean name kept; hover it to check what it means"
-]
+],
+"answer": {
+"same": false,
+"why": "The for every $x$ reaches over $M$, so $M$ may depend on $x$: $M = |f(x)|$ works for any $f$. It says nothing about bounded."
+}
 }
 ]
 },
@@ -219,7 +259,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": true,
+"why": "$p^2 = 2q^2$ with $q > 0$ is $\\sqrt{2} = p/q$, and the hook sign (not) takes in the whole statement."
+}
 }
 ]
 },
@@ -251,7 +295,11 @@
 "words_to_check": [
 "`Set.Infinite`: Lean name kept; hover it to check what it means",
 "`Nat.Prime`: Lean name kept; hover it to check what it means"
-]
+],
+"answer": {
+"same": false,
+"why": "The comment says both are prime, but the definition says or: $p$ prime or $p + 2$ prime."
+}
 }
 ]
 },
@@ -276,7 +324,11 @@
 "why_not_verified": null,
 "words_to_check": [
 "`Summable`: Lean name kept; hover it to check what it means"
-]
+],
+"answer": {
+"same": false,
+"why": "$1/n^2$ divides natural numbers: it rounds down, so it is $0$ for $n \\ge 2$."
+}
 }
 ]
 },
@@ -299,7 +351,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "Nothing says $f$ is differentiable. A step function has derivative $0$ everywhere in Lean (Lean's derivative is $0$ where none exists), and it is not constant: false."
+}
 }
 ]
 },
@@ -320,7 +376,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "There is a positive $n$ that works. True, but it does not say which."
+}
 },
 {
 "comment": "Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$.",
@@ -337,7 +397,11 @@
 ],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "Every positive $n$ that works equals $1$. True too, but it never says that $1$ works."
+}
 },
 {
 "comment": "Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$.",
@@ -352,7 +416,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": true,
+"why": "The set of positive $n$ that work is exactly $\\{1\\}$: what the problem asks."
+}
 }
 ]
 },
@@ -373,7 +441,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "Natural numbers start at $0$: $x = 0$, $y = z = 1$ gives $0 + 1 = 1$. False."
+}
 }
 ]
 },
@@ -394,7 +466,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": true,
+"why": "The sum stops at the plus: $\\left(\\sum_{i=0}^{n} 2^i\\right) + 1 = 2^{n+1}$, the original rearranged."
+}
 }
 ]
 },
@@ -417,7 +493,11 @@
 "why_not_verified": null,
 "words_to_check": [
 "`Continuous`: Lean name kept; hover it to check what it means"
-]
+],
+"answer": {
+"same": false,
+"why": "$\\delta$ comes after $x$, so $\\delta$ may depend on $x$: that is continuity on $[0, 1]$, not uniform continuity."
+}
 }
 ]
 },
@@ -450,7 +530,11 @@
 "reading_notes": [],
 "verified": true,
 "why_not_verified": null,
-"words_to_check": []
+"words_to_check": [],
+"answer": {
+"same": false,
+"why": "The file defines irrational itself: $x$ is not an integer. $1/2$ satisfies that."
+}
 }
 ]
 },
@@ -476,7 +560,11 @@
 "why_not_verified": null,
 "words_to_check": [
 "`Nat.Prime`: Lean name kept; hover it to check what it means"
-]
+],
+"answer": {
+"same": true,
+"why": "$(n-1)! \\bmod n = n - 1$ is $(n-1)! \\equiv -1 \\pmod n$; ! is factorial and % the remainder."
+}
 }
 ]
 },
@@ -503,7 +591,11 @@
 "`Fact`: Lean name kept; hover it to check what it means",
 "`Nat.Prime`: Lean name kept; hover it to check what it means",
 "`Fintype.card`: Lean name kept; hover it to check what it means"
-]
+],
+"answer": {
+"same": true,
+"why": "$G$ is a finite group of order $p^2$, and Fact p.Prime just says $p$ is prime."
+}
 }
 ]
 }

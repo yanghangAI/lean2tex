@@ -6,11 +6,13 @@ Usage (from the repository root):
     python3 test/make_examples.py practice.txt planted.txt docs/examples.html
 """
 import html
+import json
 import re
 import sys
 
 prac, plant, out = sys.argv[1:4]
 src = open("test/Practice.lean").read()
+answers = json.load(open("examples/answers.json"))
 
 # the source of each practice file, by namespace
 sources = {}
@@ -28,7 +30,7 @@ results = []
 cur = None
 lines = open(prac).read().splitlines()
 for i, line in enumerate(lines):
-    m = re.match(r"(P_\S+?)\.(\S+): (✓|✗)(.*)", line)
+    m = re.match(r"(P_\S+?)\.(\S+): (✓|✗)(?: LaTeX checked by Lean: it says exactly the Lean statement| LaTeX NOT verified)?(.*)", line)
     if m:
         cur = {"ns": m.group(1), "name": m.group(2), "ok": m.group(3) == "✓", "why": m.group(4),
                "paper": "", "defs": [], "notes": [], "comment": ""}
@@ -57,13 +59,21 @@ for r in results:
     # the theorem as written in the file
     m = re.search(r"(?:theorem|lemma)\s+" + re.escape(r["name"]) + r"\b(.*?):=", sources[r["ns"]][1], re.S)
     orig = (f"<div class=orig><span class=lbl>Original</span>{inline(r['comment'])}"
-            f" <span class=unchk>(its doc comment; Lean does not check it)</span></div>") if r["comment"] else ""
+            f" <span class=unchk>(its doc comment)</span></div>") if r["comment"] else ""
+    ans = answers.get(r["name"])
+    verdict = ""
+    if ans:
+        same = ans[0] == "same"
+        verdict = (f"<details class=verdict><summary><b>Original vs Lean:</b> show the answer "
+                   f"<span class=unchk>(a person's judgement; Lean cannot check this)</span></summary>"
+                   f"<span class={'ok' if same else 'bad'}>{'Same' if same else 'Different'}.</span> {inline(ans[1])}</details>")
     stmt = ("theorem " + r["name"] + " " + " ".join(m.group(1).split())) if m else ""
-    mark = ("<span class=ok>✓ checked by Lean: the same statement</span>" if r["ok"]
-            else f"<span class=bad>✗ {html.escape(r['why'])}</span>")
-    parts.append(f"<div class=thm><b>{html.escape(r['name'])}</b> — {mark}" + orig
+    mark = ("<span class=ok>✓ checked by Lean: says exactly the Lean statement</span>" if r["ok"]
+            else f"<span class=bad>✗ not verified{html.escape(r['why'])}</span>")
+    parts.append(f"<div class=thm><b>{html.escape(r['name'])}</b>" + orig
                  + (f"<div class=lean><span class=lbl>Lean</span><code>{html.escape(stmt)}</code></div>" if stmt else "")
-                 + f"<div class=paper><span class=lbl>LaTeX</span>$${r['paper']}$$</div>")
+                 + f"<div class=paper><span class=lbl>LaTeX</span>$${r['paper']}$$ <span class=lmark>{mark}</span></div>"
+                 + verdict)
     for status, form in r["defs"]:
         parts.append(f"<div>where (a definition in this file) — {html.escape(status)}</div>"
                      f"<div class=paper>$${form}$$</div>")
@@ -100,7 +110,8 @@ page = f"""<!DOCTYPE html>
 body{{font:16px/1.5 system-ui,sans-serif;max-width:960px;margin:2em auto;padding:0 1em;color:#1d1d1f}}
 pre{{background:#f2f4f8;padding:.6em;overflow-x:auto;font-size:14px}}
 .thm{{border-left:3px solid #4a7;padding-left:1em;margin:1em 0}} .paper{{font-size:17px}}
-.orig{{margin:.5em 0 .2em}} .unchk{{color:#60646c;font-size:13px}}
+.orig{{margin:.5em 0 .2em}} .lmark{{font-size:14px;margin-left:.6em}}
+details.verdict{{margin:.3em 0 .4em;font-size:15px}} details.verdict summary{{cursor:pointer;color:#1f5fa8}} .unchk{{color:#60646c;font-size:13px}}
 .lean{{margin:.5em 0 .2em}} .lean code{{display:inline-block;font-size:14px;padding:.3em .5em;white-space:pre-wrap}}
 .lbl{{display:inline-block;min-width:5.6em;font-size:12px;color:#60646c;text-transform:uppercase;letter-spacing:.04em}}
 .paper .lbl{{vertical-align:middle}} .paper .katex-display{{display:inline-block;margin:.4em 0}}
@@ -111,8 +122,12 @@ td{{border-bottom:1px solid #ddd;padding:.25em .6em;vertical-align:top}}
 <p><a href="index.html">← lean2tex</a></p>
 <h1>Examples</h1>
 <p>The real output of <code>#paper</code> on 16 small practice files (<code>test/Practice.lean</code>):
-{nthm_ok} of {len(results)} theorems, and {ndef_ok} of {ndef} definitions, checked by Lean.
-Each file hides a trap a reader could miss: try to find it before reading the paper form.
+Each theorem has three rows. <b>Original</b> is what it is meant to say (its doc comment, in ordinary maths).
+<b>Lean</b> is the statement as written. <b>LaTeX</b> is lean2tex's translation of the Lean, and its ✓ means
+Lean checked that the LaTeX says exactly the Lean statement: {nthm_ok} of {len(results)} theorems, and
+{ndef_ok} of {ndef} definitions. <b>The ✓ says nothing about the original.</b> Whether the Lean says what
+the original says is the reader's job, and many of these files get it wrong on purpose: compare the
+Original row with the LaTeX row, decide, then open "Original vs Lean" for the answer.
 Names in typewriter type are Lean names, kept as they are: what Mathlib means by them is for you to check.</p>
 {''.join(parts)}
 <h2>Does the check catch mistakes?</h2>

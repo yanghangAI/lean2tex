@@ -42,6 +42,9 @@
   .copy { font: inherit; font-size: .8em; padding: .35em .6em; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
   .orig { margin: .1em 0 .2em; padding: .45em .6em; background: #f3f6fb; border-radius: 6px; }
   .orig .label { font-size: .8em; }
+  details.verdict { margin: .5em 0 .2em; font-size: .93em; }
+  details.verdict summary { cursor: pointer; color: var(--accent); }
+  .same { color: var(--ok); font-weight: 600; } .diff { color: var(--bad); font-weight: 600; }
   .where { margin-top: .6em; padding-top: .5em; border-top: 1px dashed var(--line); }
   .label { font-size: .85em; color: var(--muted); }
   .notes { margin: .5em 0 0; padding-left: 1.2em; font-size: .9em; color: #3a3d42; }
@@ -158,10 +161,16 @@ function render(theorems) {
     const c = document.createElement("div"); c.className = "card";
     const ok = t.verified;
     c.innerHTML = "<h3>" + esc(t.name.replace(/^.*\./, "")) + ' <span class="badge ' + (ok ? "ok" : "bad") + '">' +
-      (ok ? "✓ checked by Lean" : "✗ not verified") + "</span></h3>";
+      (ok ? "✓ LaTeX = Lean (checked by Lean)" : "✗ LaTeX not verified") + "</span></h3>";
     if (t.comment) c.insertAdjacentHTML("beforeend", '<div class="orig"><span class="label">Original statement</span> ' +
-      note(t.comment) + ' <span class="label">(its doc comment; Lean does not check it, so compare it with the LaTeX below)</span></div>');
+      note(t.comment) + ' <span class="label">(its doc comment)</span><div class="label">Not checked: whether the Lean says this is for you to judge. The ✓ above is only about the LaTeX and the Lean.</div></div>');
     c.appendChild(texBlock(t.latex));
+    if (t.answer) {
+      const d = document.createElement("details"); d.className = "verdict";
+      d.innerHTML = '<summary><b>Original vs Lean:</b> show the answer <span class="label">(a person\'s judgement; Lean cannot check this)</span></summary>' +
+        '<span class="' + (t.answer.same ? "same" : "diff") + '">' + (t.answer.same ? "Same." : "Different.") + "</span> " + note(t.answer.why);
+      c.appendChild(d);
+    }
     if (!ok && t.why_not_verified) c.insertAdjacentHTML("beforeend", '<div class="why">' + esc(t.why_not_verified) + "</div>");
     for (const d of t.definitions) {
       const w = document.createElement("div"); w.className = "where";
