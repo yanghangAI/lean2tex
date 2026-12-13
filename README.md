@@ -25,8 +25,8 @@ No AI is involved: every answer comes from Lean, and you do not have to trust th
 writes the maths.
 
 **Try it without installing anything:** <https://yanghangai.github.io/lean2tex/>. Pick an example,
-or paste your file: it runs in the free [Lean web editor](https://live.lean-lang.org) with lean2tex
-loaded. Each theorem shows what it says (its paper form, checked by Lean) and a short yellow list of
+or paste your file: it runs in the free [Lean web editor](https://live.lean-lang.org), shown on
+the page, with lean2tex loaded. Each theorem shows what it says (its paper form, checked by Lean) and a short yellow list of
 what only you can check: the Lean names it keeps, whole-number types, junk values, and the quick
 probe.
 

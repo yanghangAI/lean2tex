@@ -84,8 +84,11 @@
   @media (max-width: 600px) { .ln { grid-template-columns: 1fr; } .side { grid-column: 1; justify-content: flex-start; } .items { grid-template-columns: 1fr; } .items > .d { margin-bottom: .3em; } }
 
   .wait { border: 1px solid var(--line); border-radius: 10px; padding: .9em 1em; background: #fbfcfd; }
-  .wait .help { padding-left: 1.3em; margin: .6em 0; }
-  .wait .help li { margin-bottom: .6em; }
+  .wait .help { padding-left: 1.3em; margin: 0 0 .6em; }
+  .wait .help li { margin-bottom: .3em; }
+  .wait .pic { font-size: .9em; white-space: nowrap; }
+  .wait iframe { display: block; width: 100%; height: 82vh; min-height: 520px; border: 1px solid var(--line); border-radius: 8px; }
+  .wait .k { font-size: .85em; margin: .3em 0 .6em; }
   .wait img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; margin: .4em 0; }
   .wait details summary { cursor: pointer; color: var(--accent); }
   .wait textarea { width: 100%; height: 6em; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: .5em; }
@@ -109,7 +112,7 @@
     <textarea id="code" spellcheck="false" aria-label="Lean code"></textarea>
     <div class="run">
       <button id="go">Check</button>
-      <span class="hint">Your own file opens in the free Lean web editor.</span>
+      <span class="hint">Your own file runs in the free Lean web editor, on this page.</span>
     </div>
   </div>
   <main id="results"><p class="placeholder">Press <b>Check</b>.</p></main>
@@ -282,13 +285,12 @@ function userCode() {
   let user = $("code").value.split("\n").filter(l => !l.startsWith("import ")).join("\n").trim();
   return user.split("\n").filter(l => !/^#paper(_export)?\s*$/.test(l)).join("\n");
 }
-async function openEditor(rest) {
-  try {
-    const t = await getTool();
-    const code = t.trimEnd() + "\n\n-- ===== your file =====\n\n" + rest;
-    // the web editor reads #codez= with LZString.decompressFromBase64, without the trailing "="
-    window.open("https://live.lean-lang.org/#codez=" + LZString.compressToBase64(code).replace(/=+$/, ""), "_blank");
-  } catch (e) { $("results").insertAdjacentHTML("afterbegin", '<p class="err">' + esc(e.message) + "</p>"); }
+// the web editor's address for the tool's code followed by your file
+async function editorURL(rest) {
+  const t = await getTool();
+  const code = t.trimEnd() + "\n\n-- ===== your file =====\n\n" + rest;
+  // the web editor reads #codez= with LZString.decompressFromBase64, without the trailing "="
+  return "https://live.lean-lang.org/#codez=" + LZString.compressToBase64(code).replace(/=+$/, "");
 }
 
 $("go").onclick = async () => {
@@ -298,23 +300,27 @@ $("go").onclick = async () => {
     if (window.matchMedia("(max-width: 1000px)").matches) $("results").scrollIntoView({behavior: "smooth"});
     return;
   }
-  await openEditor(userCode() + "\n\n#paper\n#paper_export\n");
+  let url;
+  try { url = await editorURL(userCode() + "\n\n#paper\n#paper_export\n"); }
+  catch (e) { $("results").innerHTML = '<p class="err">' + esc(e.message) + "</p>"; return; }
   const src = $("code").value;
   current = []; shownSource = null;
+  // your file runs in the free Lean web editor, here on the page
   $("results").innerHTML = `<div class="wait">
-    <b>Your results are in the Lean web editor</b>, in the new tab. The first run takes a minute or two.
     <ol class="help">
-      <li>On the right, click <b>All Messages</b>.
-        <a href="help-1.jpg" target="_blank"><img src="help-1.jpg" alt="The Lean web editor: on the right, click All Messages"></a></li>
-      <li>Your results are there, one block per theorem: what it says, and what only you can check.
-        If your file uses <code>sorry</code>, Lean's usual “declaration uses sorry” warnings come first.
-        <a href="help-2.jpg" target="_blank"><img src="help-2.jpg" alt="The results, under All Messages"></a></li>
+      <li>Lean checks your file in the editor below. The first run takes a minute or two.</li>
+      <li>Then click <b>All Messages</b>, under the code. Your results are there, one block per theorem:
+        what it says, and what only you can check. Scroll inside the editor.
+        <a class="pic" href="help-embed.jpg" target="_blank">Where? (picture)</a></li>
     </ol>
-    <details><summary>Optional: show them on this page instead</summary>
+    <iframe id="editor" title="Lean web editor" src="${esc(url)}"></iframe>
+    <p class="k"><a href="${esc(url)}" target="_blank" rel="noopener">Open it in a new tab instead ↗</a></p>
+    <details><summary>Optional: show the results here as cards</summary>
     <p>At the end of the messages, select the whole block under “For the translator page” (it is long), copy it, and paste it here.</p>
     <a href="help-3.jpg" target="_blank"><img src="help-3.jpg" alt="The block to copy, under For the translator page"></a>
     <textarea id="paste" placeholder='Paste here: {"lean2tex":1,…}'></textarea>
     <div id="pasteerr" class="err"></div></details></div>`;
+  if (window.matchMedia("(max-width: 1000px)").matches) $("results").scrollIntoView({behavior: "smooth"});
   $("paste").addEventListener("input", () => {
     const s = $("paste").value.trim();
     const i = s.indexOf("{");

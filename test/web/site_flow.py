@@ -19,10 +19,9 @@ with sync_playwright() as p:
     time.sleep(2)
     # an example's results show on the page; your own file opens the web editor, so make it your own
     pg.fill("#code", pg.input_value("#code") + "\n-- your own copy\n")
-    with ctx.expect_page(timeout=60000) as popup:
-        pg.click("#go")
-    ed = popup.value
-    print("editor url length:", len(ed.url))
+    pg.click("#go")   # your own file: the web editor runs on the page, in an iframe
+    ed = pg
+    print("editor url length:", len(pg.get_attribute("#editor", "src")))
     time.sleep(10)
     try:
         ed.get_by_text("Don't show this again").click(timeout=3000)

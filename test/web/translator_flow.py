@@ -20,9 +20,8 @@ with sync_playwright() as p:
     pg = ctx.new_page()
     pg.goto(page_url); time.sleep(3)
     pg.fill("#code", CODE)
-    with ctx.expect_page() as pop:
-        pg.click("#go")
-    ed = pop.value
+    pg.click("#go")   # your own file: the web editor runs on the page, in an iframe
+    ed = pg
     time.sleep(10)
     try:
         ed.get_by_text("Don't show this again").click(timeout=3000)
