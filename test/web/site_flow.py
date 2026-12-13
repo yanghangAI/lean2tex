@@ -16,6 +16,9 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 1700, "height": 1000})
     pg = ctx.new_page()
     pg.goto(site)
+    time.sleep(2)
+    # an example's results show on the page; your own file opens the web editor, so make it your own
+    pg.fill("#code", pg.input_value("#code") + "\n-- your own copy\n")
     with ctx.expect_page(timeout=60000) as popup:
         pg.click("#go")
     ed = popup.value
@@ -38,7 +41,7 @@ with sync_playwright() as p:
                 unfolded = True
             except Exception:
                 pass
-        if info.count("Faithful:") + info.count("NOT verified") >= 4 or "No connection" in info:
+        if info.count("Same theorem?") >= 3 or "No connection" in info:
             break
         time.sleep(5)
     elapsed = time.time() - t0
@@ -51,6 +54,6 @@ with sync_playwright() as p:
         ed.screenshot(path=f"{out}-info.png", clip=frs[0].frame_element().bounding_box())
     open(f"{out}-info.txt", "w").write(info)
     print("waited", round(elapsed), "s; typeset formulas:", nmath)
-    print("✓:", info.count("Faithful:"), " ✗:", info.count("NOT verified"),
+    print("theorems:", info.count("Same theorem?"), " not translated:", info.count("Not translated:"),
           " errors:", len(re.findall(r"\berror\b", info)))
     b.close()

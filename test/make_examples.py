@@ -30,7 +30,7 @@ results = []
 cur = None
 lines = open(prac).read().splitlines()
 for i, line in enumerate(lines):
-    m = re.match(r"(P_\S+?)\.(\S+): (✓|✗)(?: Faithful: Lean checked that this LaTeX says exactly the Lean statement\. Not checked: that it is the theorem you meant\.| LaTeX NOT verified)?(.*)", line)
+    m = re.match(r"(P_\S+?)\.(\S+): (✓|✗)(?: Lean-checked| LaTeX NOT verified)?(.*)", line)
     if m:
         cur = {"ns": m.group(1), "name": m.group(2), "ok": m.group(3) == "✓", "why": m.group(4),
                "paper": "", "defs": [], "notes": [], "comment": ""}
@@ -45,7 +45,7 @@ for i, line in enumerate(lines):
     elif line.startswith("  where: "):
         cur["defs"].append((line[len("  where: "):], lines[i + 1].strip()))
     else:
-        m = re.match(r"  (name \(step 4\)|conversion \(step 5\)|junk value \(step 6\)|how to read it \(step 7\)|probe \(step 7\)|NOT TRANSLATED|proof \(not part of the ✓\)): (.*)", line)
+        m = re.match(r"  (name \(step 4\)|conversion \(step 5\)|junk value \(step 6\)|how to read it \(step 7\)|probe \(step 7\)|NOT TRANSLATED|proof): (.*)", line)
         if m:
             cur["notes"].append((m.group(1), m.group(2)))
 
@@ -68,7 +68,7 @@ for r in results:
                    f"<span class=unchk>(a person's judgement; Lean cannot check this)</span></summary>"
                    f"<span class={'ok' if same else 'bad'}>{'Same' if same else 'Different'}.</span> {inline(ans[1])}</details>")
     stmt = ("theorem " + r["name"] + " " + " ".join(m.group(1).split())) if m else ""
-    mark = ("<span class=ok>✓ faithful: Lean checked this LaTeX says exactly the Lean statement (not that it is the theorem meant)</span>" if r["ok"]
+    mark = ("" if r["ok"]
             else f"<span class=bad>✗ not verified{html.escape(r['why'])}</span>")
     parts.append(f"<div class=thm><b>{html.escape(r['name'])}</b>" + orig
                  + (f"<div class=lean><span class=lbl>Lean</span><code>{html.escape(stmt)}</code></div>" if stmt else "")

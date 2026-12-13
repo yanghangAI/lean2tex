@@ -56,17 +56,15 @@
   .card h3 .nm { cursor: pointer; }
   .card h3 .nm:hover { text-decoration: underline; }
   /* Meant and Says, one above the other, so you compare by reading down */
-  .ln { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 0 .7em; align-items: center; padding: .3em .6em; border-radius: 8px; }
+  .ln { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 0 .7em; align-items: center; padding: .3em .6em; border-radius: 8px; }
   .ln + .ln { margin-top: .3em; }
   .lab { font-size: .8em; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; line-height: 1.2; }
   .lab small { display: block; font-size: .85em; font-weight: 400; text-transform: none; letter-spacing: 0; }
-  .meant { background: var(--soft); }
   .says { background: var(--leanbg); }
   .says .lab { color: var(--lean); }
   .says.bad { background: var(--badbg); }
   .says.bad .lab, .says.bad .why { color: var(--bad); }
   .math { overflow-x: auto; padding: .15em 0; font-size: 1.1em; line-height: 2; }
-  .ok { font-size: .82em; font-weight: 600; color: var(--lean); text-decoration: none; white-space: nowrap; border-bottom: 1px dotted var(--lean); }
   .side { grid-column: 2; display: flex; justify-content: flex-end; align-items: center; gap: .7em; }
   .side:empty { display: none; }
   .wh { font-size: .8em; color: var(--muted); }
@@ -115,7 +113,7 @@
 
 <footer>
   No AI, nothing to install. ·
-  <a href="https://github.com/yanghangAI/lean2tex#why-you-can-trust-a-">How it works</a> ·
+  <a href="https://github.com/yanghangAI/lean2tex#why-you-can-trust-the-maths">How it works</a> ·
   <a href="examples.html">More examples</a> ·
   <a href="https://github.com/yanghangAI/lean2tex">Open source</a>
 </footer>
@@ -151,8 +149,7 @@ const flagged = t => !t.verified || found(t) || (t.not_translated || []).length 
 const ul = (xs, cls = "") => "<ul>" + xs.map(x => "<li" + (cls ? ' class="' + cls + '"' : "") + ">" + x + "</li>").join("") + "</ul>";
 const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
-const OK_TIP = "Lean checked that this maths says exactly the Lean statement: every bracket, quantifier and symbol. Not checked: that it is the theorem you meant.";
-const HOW = "https://github.com/yanghangAI/lean2tex#why-you-can-trust-a-";
+const OK_TIP = "Lean checked that this maths says exactly the Lean statement: every bracket, quantifier and symbol. Maths it cannot check is never shown.";
 
 // "Head: rest" → [head, rest]; no colon → [fallback, all]
 function split(s, fallback) {
@@ -203,28 +200,22 @@ function line(cls, label, body, side) {
   for (const x of side || []) d.querySelector(".side").append(x);
   return d;
 }
-function okMark(title) {
-  const a = document.createElement("a"); a.className = "ok"; a.href = HOW; a.target = "_blank"; a.rel = "noopener";
-  a.title = title || OK_TIP; a.textContent = "✓ Lean-checked"; return a;
-}
 
 function card(t) {
   const c = document.createElement("div");
   c.className = "card" + (flagged(t) ? " flag" : ""); c.id = "t-" + short(t.name);
   c.innerHTML = '<h3><span class="nm" title="Show it in the Lean file">' + esc(short(t.name)) + "</span></h3>";
   c.querySelector(".nm").onclick = () => showInSource(short(t.name));
-  const meant = txt => line("meant", '<span title="Lean never reads comments: only the Lean counts">Meant<small>its comment</small></span>', note(txt.trim()));
-  if (t.comment) c.appendChild(meant(t.comment));
   const ok = t.verified;
-  const says = line("says" + (ok ? "" : " bad"), "Says",
+  const lab = w => '<span title="' + OK_TIP + '">' + w + "<small>checked by Lean</small></span>";
+  const says = line("says" + (ok ? "" : " bad"), ok ? lab("Says") : "Says",
     ok ? mathHTML(t.latex) : '<span class="why">✗ Not translated: read this one in Lean.</span> <span class="wh">' + esc(t.why_not_verified || "") + "</span>",
-    ok ? [okMark(), copyBtn(t.latex)] : []);
+    ok ? [copyBtn(t.latex)] : []);
   c.appendChild(says);
   for (const d of t.definitions || []) {
-    if (d.comment) c.appendChild(meant(d.comment));
-    const w = line("says" + (d.verified ? "" : " bad"), "where",
+    const w = line("says" + (d.verified ? "" : " bad"), d.verified ? lab("where") : "where",
       d.verified ? mathHTML(d.latex) : '<span class="why">✗ Not translated: read it in Lean.</span>',
-      d.verified ? [okMark(), copyBtn(d.latex)] : []);
+      d.verified ? [copyBtn(d.latex)] : []);
     c.appendChild(w);
   }
   c.appendChild(checklist(t));

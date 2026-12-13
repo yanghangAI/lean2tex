@@ -5,27 +5,30 @@
 lean2tex is for a mathematician who has a Lean statement (for example, one written by an AI) and
 must decide whether it says the theorem they meant. For each theorem in a Lean file, `#paper` shows:
 
-1. **What the Lean says**, as typeset maths (its *paper form*), marked ✓ *faithful* only after Lean
-   checked that the maths says exactly the Lean statement. Faithful is not "right": it is a
+1. **What the Lean says**, as typeset maths (its *paper form*), checked by Lean: it is shown only
+   after Lean checked that the maths says exactly the Lean statement. Anything it cannot check is
+   marked ✗ ("read this one in Lean") and never shown as maths. Checked is not "right": it is a
    translation you can trust, of a statement you still have to judge.
-2. **What you still judge**, by the steps of checking a statement: what each kept Lean name means,
-   with Mathlib's own description (step 4); hidden number conversions (step 5); junk values
-   (step 6); shapes readers over-read, and a quick probe in which Lean tries to prove the statement
-   by itself or to show its conditions can never hold, a sign it is true for free (step 7).
+2. **A short list of what only you can check**: what each kept Lean name means (the first sentence
+   of Mathlib's description), numbers in ℕ or ℤ, hidden conversions, junk values, shapes readers
+   over-read, and a quick probe in which Lean tries to prove the statement by itself or to show its
+   conditions can never hold, a sign it is true for free. Nothing is listed that says "none".
 3. **A comparison with the theorem you meant** (step 7, optional): give the theorem you meant as
    LaTeX, and Lean says whether the two are the same, the same up to logic, or which one says more.
    It is in Lean (`#paper_compare`) and the command-line tool, not on the web page: reading is enough
    to judge, and nobody has to type anything.
-4. **What the proof rests on**, as `#print axioms` says (not part of the ✓).
+4. **What the proof rests on**, as `#print axioms` says (separate from the check of the maths).
+
+A comment above a theorem is not shown: nobody can tell from it what was meant.
 
 No AI is involved: every answer comes from Lean, and you do not have to trust the code that
 writes the maths.
 
 **Try it without installing anything:** <https://yanghangai.github.io/lean2tex/>. Pick an example,
 or paste your file: it runs in the free [Lean web editor](https://live.lean-lang.org) with lean2tex
-loaded. Each theorem shows what it was meant to say (its comment), what it says (its paper form,
-checked by Lean), and a short yellow list of what only you can check: the Lean names it keeps, whole
-number types, junk values, and the quick probe.
+loaded. Each theorem shows what it says (its paper form, checked by Lean) and a short yellow list of
+what only you can check: the Lean names it keeps, whole-number types, junk values, and the quick
+probe.
 
 **For coding agents:** a command-line tool with JSON output: the same results, LaTeX → Lean, a
 check for LaTeX an agent writes, and the comparison. See [For coding agents](#for-coding-agents).
@@ -41,24 +44,21 @@ theorem twin_primes : Set.Infinite {p : ℕ | TwinPrime p} := sorry
 
 shows (abridged)
 
-> **twin_primes** — ✓ Faithful: Lean checked that this LaTeX says exactly the Lean statement.
-> Not checked: that it is the theorem you meant.
+> ### twin_primes
 >
-> *What it is meant to say (its comment; Lean never reads comments):* There are infinitely many p
-> with p and p + 2 both prime.
->
-> **What the Lean says**
+> **Says** (checked by Lean)
 > $$\texttt{Set.Infinite}(\{p \in \mathbb{N} : \texttt{TwinPrime}(p)\})$$
-> where (a definition in this file) — ✓ faithful
+> **where** (checked by Lean)
 > $$\texttt{TwinPrime}(p) \;:\Longleftrightarrow\; \texttt{Nat.Prime}(p) \text{ or } \texttt{Nat.Prime}(p + 2) \qquad (p \in \mathbb{N})$$
-> Its comment says “p and p + 2 are both prime”. Lean never reads comments: only the definition counts.
 >
-> **What you still judge**
-> - *Step 4, names:* `Set.Infinite`: Mathlib says “A set is infinite if it is not finite.” …
-> - *Step 7, a quick probe:* no free proof and no impossible conditions found. That is not a pass.
-> - *Step 7, compare with the theorem you meant:* `#paper_compare twin_primes r#"…"#`
+> **⚠ Same theorem? Only you can tell. Check:**
+> - `Set.Infinite`: A set is infinite if it is not finite.
+> - `Nat.Prime`: `Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`.
+> - In ℕ (natural numbers: no negatives, no fractions): p + 2.
+> - Quick probe: found no free proof (not a pass).
+> - Compare: copy this line to the end of the file and edit the LaTeX into the theorem you meant. … `#paper_compare twin_primes r#"…"#`
 >
-> **The proof (not part of the ✓)** It uses `sorry`: this file does not prove it.
+> Proof: uses `sorry`, not proved.
 
 The definition says *or*, not *and*. Writing the theorem you meant,
 
@@ -94,7 +94,7 @@ For each theorem Lean tries, with a small time budget, `decide`, `norm_num`, `si
 derive a contradiction. A hit is a fact Lean proved: the statement is easy, or true for free. No hit
 means nothing was found, never that the statement is right.
 
-## Why you can trust a ✓
+## Why you can trust the maths
 
 1. **The printer** writes the paper form by fixed rules. It is not trusted.
 2. **The reader**, separate code, turns the paper form back into Lean one symbol at a time, by
@@ -105,7 +105,7 @@ means nothing was found, never that the statement is right.
    the definition by `rfl`.
 
 If the printer makes a mistake, the read-back is a different statement, and you see ✗: a printer
-mistake never gets a ✓. What you trust is Lean, and the reader, which follows a short, fixed table
+mistake is never shown as maths. What you trust is Lean, and the reader, which follows a short, fixed table
 of symbols. The reader's code is tested ([`test/Planted.lean`](test/Planted.lean)) but not proved
 to follow its table: a mistake in the reader that matched one in the printer could pass.
 [`Lean2Tex/Facts.lean`](Lean2Tex/Facts.lean) proves what each symbol means, junk values included.
@@ -125,10 +125,10 @@ a bracket moved, ℕ division printed as a fraction, *or* printed as *and*, and 
 | | |
 |---|---|
 | **Translated, then checked** | ∀, ∃ and how far each reaches; ⇒, and, or, not, ⇔; variables and their types; numbers; + − · ^; = < ≤ ∣ ∈ ⊆; ⌊a/b⌋ and a ∸ b on ℕ; √, \|x\|, log, exp, π, n!, f′(x), sums over ranges, intervals, sets; definitions from the same file (unfolded) |
-| **Kept as Lean names** | Every other name, such as `Continuous`, `Summable` or `Nat.Prime`, shown with Mathlib's own description (its doc string, not checked by Lean), its Lean definition when that is one short line (`Set.Infinite s := ¬s.Finite`), and a link to its Mathlib page. What it means is for you to judge. |
-| **The types** | Which type the numbers are computed in, always (*in ℕ: ⌊1/n²⌋*), not only where Lean converts one: a statement that never leaves ℕ is often the trap. |
+| **Kept as Lean names** | Every other name, such as `Continuous`, `Summable` or `Nat.Prime`, shown with the first sentence of Mathlib's own description (its doc string, not checked by Lean) and, on the page, a link to its Mathlib page. The JSON also has its Lean definition when that is one short line. What it means is for you to judge. |
+| **The types** | Numbers computed in ℕ or ℤ (*in ℕ: ⌊1/n²⌋*), not only where Lean converts one: a statement that never leaves ℕ is often the trap. (The JSON lists every type.) |
 | **Listed for you** | Hidden number conversions, and the junk value of every symbol it writes out (x/0 = 0, 2 − 5 = 0 on ℕ, √x = 0 for x < 0, f′(x) = 0 where f is not differentiable, …). Whether one matters is your call: put the value in and see. A name it keeps can hide a junk value or a convention it never lists (`sSup` of an unbounded set of reals is 0; `dist` on ℝ × ℝ is the max distance). |
-| **Said for you, not checked** | What the proof rests on: `sorry`, Lean's standard axioms, or others, as `#print axioms` says. This is not part of the ✓. |
+| **Said for you, not checked** | What the proof rests on: `sorry`, Lean's standard axioms, or others, as `#print axioms` says. This is separate from the check of the maths. |
 
 ### How to read a paper form
 
@@ -168,7 +168,7 @@ it there until it is updated: please open an issue if it does.
 ## For coding agents
 
 `scripts/lean2tex` runs the same print, read back and check from the command line and prints JSON,
-so an agent (Claude Code, Codex, Cursor, …) can use LaTeX statements it knows are faithful. Inside a
+so an agent (Claude Code, Codex, Cursor, …) can use LaTeX statements it knows are Lean-checked. Inside a
 project that requires lean2tex (above), after `lake build Lean2Tex`:
 
 ```sh
@@ -212,7 +212,7 @@ The same JSON is available inside Lean: `#paper_json`, `#paper_check_json name "
 
 ```
 lake build
-lake env lean test/Practice.lean   # 20 theorems, all ✓ faithful
+lake env lean test/Practice.lean   # 20 theorems, all ✓ Lean-checked
 lake env lean test/Planted.lean    # 25 planted mistakes, all refused (errors otherwise)
 python3 test/make_site_data.py     # the 17 example files through the command line, all verified
 python3 test/robust_test.py        # statements it can't read back fail alone, as ✗

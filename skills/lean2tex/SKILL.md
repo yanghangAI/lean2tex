@@ -7,7 +7,7 @@ description: Turn Lean 4 theorem statements into LaTeX that Lean has checked say
 
 `lean2tex` prints a Lean theorem's statement as LaTeX by fixed rules, reads the LaTeX
 back with a separate fixed reader, and asks Lean whether the read-back is the same
-statement. Only results with `"verified": true` are known to be faithful.
+statement. Only results with `"verified": true` are Lean-checked: known to say exactly the Lean statement.
 
 Run it from inside a Lean project that requires lean2tex (see below). Commands print JSON.
 
@@ -47,7 +47,7 @@ own `latex` and edit it; that keeps it in the reader's grammar.
   a kept name (`sSup`, `dist`, …) can hide one, so check those names yourself.
 - `proof`: what the proof rests on (`uses_sorry`, `axioms`, `note`), as `#print axioms` says. It
   is not part of `verified`. Never call a statement proved because its `latex` is verified.
-- `verified` means *faithful*: the LaTeX says exactly the Lean statement. It never means the
+- `verified` means *Lean-checked*: the LaTeX says exactly the Lean statement. It never means the
   statement is the theorem meant. To answer that, use `compare`, and pass on the lists below.
 - `names`: each kept Lean name with `mathlib_description` (Mathlib's doc string, unchecked).
 - `probe`: `proved_by` (a quick tactic proved the statement by itself: easy, or true for free)

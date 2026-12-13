@@ -58,8 +58,8 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Set.Infinite`: Mathlib says “A set is infinite if it is not finite.” (its description, not checked by Lean). Its Lean definition: `Set.Infinite {α : Type u} (s : Set α) : Prop := ¬s.Finite`.",
-"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean). Its Lean definition: `Nat.Prime (p : ℕ) : Prop := Irreducible p`."
+"`Set.Infinite`: A set is infinite if it is not finite.",
+"`Nat.Prime`: `Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`."
 ],
 "answer": {
 "same": false,
@@ -152,7 +152,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Summable`: Mathlib says “`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.” (its description, not checked by Lean). Read its definition with `#print Summable`."
+"`Summable`: `Summable f` means that `f` has some (infinite) sum with respect to `L`."
 ],
 "answer": {
 "same": false,
@@ -472,7 +472,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Continuous`: Mathlib says “A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.” (its description, not checked by Lean). Read its definition with `#print Continuous`."
+"`Continuous`: A function between topological spaces is continuous if the preimage of every open set is open."
 ],
 "answer": {
 "same": false,
@@ -585,8 +585,8 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Set.Infinite`: Mathlib says “A set is infinite if it is not finite.” (its description, not checked by Lean). Its Lean definition: `Set.Infinite {α : Type u} (s : Set α) : Prop := ¬s.Finite`.",
-"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean). Its Lean definition: `Nat.Prime (p : ℕ) : Prop := Irreducible p`."
+"`Set.Infinite`: A set is infinite if it is not finite.",
+"`Nat.Prime`: `Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`."
 ],
 "answer": {
 "same": false,
@@ -644,7 +644,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Summable`: Mathlib says “`Summable f` means that `f` has some (infinite) sum with respect to `L`. Use `tsum` to get the value.” (its description, not checked by Lean). Read its definition with `#print Summable`."
+"`Summable`: `Summable f` means that `f` has some (infinite) sum with respect to `L`."
 ],
 "answer": {
 "same": false,
@@ -966,7 +966,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Continuous`: Mathlib says “A function between topological spaces is continuous if the preimage of every open set is open. Registered as a structure to make sure it is not unfolded by Lean.” (its description, not checked by Lean). Read its definition with `#print Continuous`."
+"`Continuous`: A function between topological spaces is continuous if the preimage of every open set is open."
 ],
 "answer": {
 "same": false,
@@ -1082,7 +1082,7 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean). Its Lean definition: `Nat.Prime (p : ℕ) : Prop := Irreducible p`."
+"`Nat.Prime`: `Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`."
 ],
 "answer": {
 "same": true,
@@ -1156,11 +1156,11 @@
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
-"`Group`: Mathlib says “A `Group` is a `Monoid` with an operation `⁻¹` satisfying `a⁻¹ * a = 1`.” (its description, not checked by Lean). Read its definition with `#print Group`.",
-"`Fintype`: Mathlib says “`Fintype α` means that `α` is finite, i.e. there are only finitely many distinct elements of type `α`. The evidence of this is a finset `elems` (a list up to permutation without duplicates), together with a proof that everything of type `α` is in the list.” (its description, not checked by Lean). Read its definition with `#print Fintype`.",
-"`Fact`: Mathlib says “Wrapper for adding elementary propositions to the type class systems. Warning: this can easily be abused. See the rest of this docstring for details.” (its description, not checked by Lean). Read its definition with `#print Fact`.",
-"`Nat.Prime`: Mathlib says “`Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`. The theorem `Nat.prime_def` witnesses this description of a prime number.” (its description, not checked by Lean). Its Lean definition: `Nat.Prime (p : ℕ) : Prop := Irreducible p`.",
-"`Fintype.card`: Mathlib says “`card α` is the number of elements in `α`, defined when `α` is a fintype.” (its description, not checked by Lean). Its Lean definition: `Fintype.card (α : Type u_3) [Fintype α] : ℕ := Finset.univ.card`."
+"`Group`: A `Group` is a `Monoid` with an operation `⁻¹` satisfying `a⁻¹ * a = 1`.",
+"`Fintype`: `Fintype α` means that `α` is finite, i.e. there are only finitely many distinct elements of type `α`.",
+"`Fact`: Wrapper for adding elementary propositions to the type class systems.",
+"`Nat.Prime`: `Nat.Prime p` means that `p` is a prime number, that is, a natural number at least 2 whose only divisors are `p` and `1`.",
+"`Fintype.card`: `card α` is the number of elements in `α`, defined when `α` is a fintype."
 ],
 "answer": {
 "same": true,

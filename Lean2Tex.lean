@@ -12,7 +12,7 @@ not have to trust the code that writes the maths:
    (its table is below, at "The reader");
 3. Lean checks that what the reader read is the same statement as the one in the file.
 
-Only paper forms that pass are marked ✓. What you trust: Lean, and the reader, which
+Only paper forms that pass are shown as maths; the rest get ✗. What you trust: Lean, and the reader, which
 follows a short, fixed symbol table. The reader's code is tested (`test/Planted.lean`)
 but not proved to follow its table. The meaning of each symbol, junk values included,
 is proved in `Lean2Tex/Facts.lean`.
@@ -1636,7 +1636,7 @@ def runOneSafe (n : Name) (latexOverride : Option String := none) : TermElabM Re
 /-- Lean's three standard axioms: a proof that uses only these is an ordinary proof. -/
 def standardAxioms : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
 
-/-- What the proof rests on, in words: `#print axioms`, read for you. It is not part of the ✓. -/
+/-- What the proof rests on, in words: `#print axioms`, read for you. It is separate from the check of the maths. -/
 def proofNote (axs : Array Name) : String :=
   let extra := axs.filter (fun a => !standardAxioms.contains a && a != ``sorryAx)
   let native := extra.filter fun a => (a.toString.splitOn "native_decide").length > 1
@@ -1661,10 +1661,9 @@ def proofNote (axs : Array Name) : String :=
 def compareLine (name paper : String) : String :=
   "#paper_compare " ++ name ++ " r#\"" ++ paper ++ "\"#"
 
-def faithfulMark : Option String → String
-  | none => "✓ Faithful: Lean checked that this LaTeX says exactly the Lean statement. " ++
-      "Not checked: that it is the theorem you meant."
-  | some e => "✗ LaTeX NOT verified: " ++ e ++ " Read this one in Lean."
+/-- The only mark left: when Lean could not check the maths. Shown maths is always checked. -/
+def failMark (e : String) : String :=
+  "✗ Not translated: " ++ e ++ " Read this one in Lean."
 
 /-- What the probe found, in words (step 7). -/
 def probeNotes (r : Result) : Array String := Id.run do
@@ -1680,60 +1679,64 @@ def probeNotes (r : Result) : Array String := Id.run do
       "That is not a pass: compare it with the theorem you meant.")
   return out
 
-/-- Each kept name, with Mathlib's description. -/
+/-- The first sentence of a description (not cut at "i.e." or "e.g."). -/
+def firstSentence (s : String) : String :=
+  let t := (s.replace "i.e." "i․e․").replace "e.g." "e․g․"
+  let parts := t.splitOn ". "
+  let first := if parts.length > 1 then parts.head! ++ "." else t
+  first.replace "․" "."
+
+/-- Each kept name, with the first sentence of Mathlib's description. -/
 def nameNotes (r : Result) : Array String :=
   r.names.map fun (c, d) =>
-    let defn := match r.nameDefs.find? (·.1 == c) with
-      | some (_, v) => " Its Lean definition: `" ++ v ++ "`."
-      | none => " Read its definition with `#print " ++ c.toString ++ "`."
     match d with
-    | some d => "`" ++ c.toString ++ "`: Mathlib says “" ++ d ++ "” (its description, not checked by Lean)." ++ defn
-    | none => "`" ++ c.toString ++ "`: no description in Mathlib." ++ defn
+    | some d => "`" ++ c.toString ++ "`: " ++ firstSentence d
+    | none => "`" ++ c.toString ++ "`: no description in Mathlib; read it with `#print " ++ c.toString ++ "`."
+
+/-- The number types worth a look: whole numbers (ℕ, ℤ). The rest is in the maths already. -/
+def wholeTypes (r : Result) : Array String :=
+  r.numTypes.filter fun x => x.startsWith "In $\\mathbb{N}$" || x.startsWith "In $\\mathbb{Z}$"
 
 /-- The message: typeset where widgets work (the web editor, VS Code), plain text elsewhere.
-It is built around one question: is this the theorem you meant? -/
+The same design as the page: what it Says (checked by Lean), then a short list of what only you
+can check. A comment is not shown: nobody can tell from it what was meant. -/
 def message (r : Result) : CoreM MessageData := do
   let code (lang tex : String) : String := "\n```" ++ lang ++ "\n" ++ tex ++ "\n```\n"
-  let mut md := "### " ++ r.name ++ "\n\n" ++ faithfulMark r.why ++ "\n"
-  let mut alt := r.name ++ ": " ++ faithfulMark r.why
+  let mut md := "### " ++ r.name ++ "\n"
+  let mut alt := r.name ++ ": " ++ (match r.why with | none => "✓ Lean-checked" | some e => "✗ LaTeX NOT verified: " ++ e)
   if let some c := r.comment then
-    md := md ++ "\n*What it is meant to say (its comment; Lean never reads comments):* " ++ c ++ "\n"
     alt := alt ++ "\n  original statement (its comment): " ++ c.replace "\n" " "
-  md := md ++ "\n**What the Lean says**\n"
-  if !r.paper.isEmpty then md := md ++ "\n$$" ++ r.paper ++ "$$\n" ++ code "latex" r.paper
+  match r.why with
+  | none => md := md ++ "\n**Says** (checked by Lean)\n\n$$" ++ r.paper ++ "$$\n" ++ code "latex" r.paper
+  | some e => md := md ++ "\n**Says:** " ++ failMark e ++ "\n"
   alt := alt ++ "\n  paper form: " ++ r.paper
-  for (form, _, why, doc) in r.defs do
-    let short := if why.isNone then "✓ faithful (checked by Lean)" else faithfulMark why
-    md := md ++ "\nwhere (a definition in this file) — " ++ short ++ "\n\n$$" ++ form ++
-      "$$\n" ++ code "latex" form
-    alt := alt ++ "\n  where: " ++ faithfulMark why ++ "\n    " ++ form
-    if let some d := doc then
-      md := md ++ "\nIts comment says “" ++ d.trimAscii.toString ++
-        "”. Lean never reads comments: only the definition counts.\n"
-  -- what is still yours to judge, by the steps
-  let items : Array (String × String × Array String) := #[
-    ("Step 4, names", "name (step 4)", nameNotes r),
-    ("Step 5, the types", "types (step 5)", r.numTypes),
-    ("Step 5, hidden conversions", "conversion (step 5)", r.casts),
-    ("Step 6, junk values (only for symbols written out above: a name can hide more)",
-      "junk value (step 6)", r.junk),
-    ("Step 7, how to read it", "how to read it (step 7)", r.reading),
-    ("Step 7, a quick probe", "probe (step 7)", probeNotes r),
-    ("Not translated: read these in Lean", "NOT TRANSLATED", r.raw)]
-  md := md ++ "\n**What you still judge**\n"
-  for (title, key, xs) in items do
-    if xs.isEmpty then continue
-    md := md ++ "\n*" ++ title ++ "*\n\n" ++ String.join (xs.toList.map ("- " ++ · ++ "\n"))
-    for x in xs do alt := alt ++ "\n  " ++ key ++ ": " ++ x
-  if !r.paper.isEmpty && r.why.isNone then
+  for (form, _, why, _) in r.defs do
+    match why with
+    | none => md := md ++ "\n**where** (checked by Lean)\n\n$$" ++ form ++ "$$\n" ++ code "latex" form
+    | some e => md := md ++ "\n**where:** " ++ failMark e ++ "\n"
+    alt := alt ++ "\n  where: " ++ (match why with | none => "✓ Lean-checked" | some e => "✗ " ++ e) ++ "\n    " ++ form
+  -- what only you can check: just what there is
+  let found := r.neverBy.isSome || r.provedBy.isSome
+  let mut items : Array String := #[]
+  items := items ++ r.reading ++ nameNotes r ++ wholeTypes r ++ r.casts.map ("Conversion: " ++ ·) ++ r.junk ++
+    r.raw.map (fun x => "**Not translated:** " ++ x ++ " (read it in Lean)")
+  if r.probed then
+    items := items.push (if found then "**Quick probe:** " ++ " ".intercalate (probeNotes r).toList
+      else "Quick probe: found no free proof (not a pass).")
+  md := md ++ "\n**⚠ Same theorem? Only you can tell. Check:**\n\n" ++ String.join (items.toList.map ("- " ++ · ++ "\n"))
+  if r.why.isNone && !r.paper.isEmpty then
     let line := compareLine r.name r.paper
-    md := md ++ "\n*Step 7, compare with the theorem you meant:* copy this line to the end of " ++
-      "the file and edit the LaTeX into the theorem you meant. Lean then says whether they " ++
-      "are the same.\n" ++ code "lean" line
+    md := md ++ "- Compare: copy this line to the end of the file and edit the LaTeX into the theorem " ++
+      "you meant. Lean says whether they are the same.\n" ++ code "lean" line
     alt := alt ++ "\n  compare: " ++ line
+  for (key, xs) in [("name (step 4)", nameNotes r), ("types (step 5)", r.numTypes),
+      ("conversion (step 5)", r.casts), ("junk value (step 6)", r.junk),
+      ("how to read it (step 7)", r.reading), ("probe (step 7)", probeNotes r), ("NOT TRANSLATED", r.raw)] do
+    for x in xs do alt := alt ++ "\n  " ++ key ++ ": " ++ x
   if let some axs := r.axioms then
-    md := md ++ "\n**The proof (not part of the ✓)**\n\n" ++ proofNote axs ++ "\n"
-    alt := alt ++ "\n  proof (not part of the ✓): " ++ proofNote axs
+    let p := if axs.contains ``sorryAx then "uses `sorry`, not proved." else proofNote axs
+    md := md ++ "\nProof: " ++ p ++ "\n"
+    alt := alt ++ "\n  proof: " ++ proofNote axs
   if let some rb := r.readback then alt := alt ++ "\n  read back: " ++ rb
   MessageData.ofComponent ProofWidgets.MarkdownDisplay { contents := md } alt
 
