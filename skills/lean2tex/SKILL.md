@@ -29,6 +29,8 @@ Run it from inside a Lean project that requires lean2tex (see below). Commands p
 - `words_to_check`: Lean names kept as `\mathtt{…}` (e.g. `\mathtt{Nat{.}Prime}`).
   Lean cannot check what a word means in English; if you gloss one in prose, say it is
   your gloss.
+- `comment`: the theorem's doc comment, usually what it is meant to say. Lean does not check
+  it. Compare it with the verified `latex` and say plainly where they differ in meaning.
 - `reading_notes`: warnings on statement shapes readers over-read, e.g. "∀ n: conditions ⇒ n = 1"
   says only that 1 is the only possible value, not that 1 satisfies the conditions. Pass them on;
   do not describe such a theorem as "the solutions are …".

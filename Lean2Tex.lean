@@ -1210,6 +1210,7 @@ structure Result where
   junk : Array String
   raw : Array String
   reading : Array String := #[]  -- notes on how a reader may over-read the statement
+  comment : Option String := none  -- the theorem's doc comment: what it is meant to say (unchecked)
 
 def verified (r : Result) : Bool := r.why.isNone && r.defs.all (·.2.2.1.isNone)
 
@@ -1291,8 +1292,9 @@ def runOne (n : Name) (latexOverride : Option String := none)
     | .error e => dres := dres.push (form, none, some ("the reader could not read it: " ++ e), doc)
     | .ok src => dres := dres.push (form, some src, ← checkRfl src, doc)
   let reading ← readingNotes ci.type
+  let comment := (← findDocString? (← getEnv) n).map (·.trimAscii.toString)
   return { name := n.toString, print, paper, readback, why, defs := dres,
-           words := st.words, casts := st.casts, junk := st.junk, raw := st.raw, reading }
+           words := st.words, casts := st.casts, junk := st.junk, raw := st.raw, reading, comment }
 
 /-- The message: typeset where widgets work (the web editor, VS Code), plain text elsewhere. -/
 def message (r : Result) : CoreM MessageData := do
@@ -1301,8 +1303,15 @@ def message (r : Result) : CoreM MessageData := do
     | none => "✓ checked by Lean: the same statement"
     | some e => "✗ NOT verified: " ++ e
   let code (tex : String) : String := "\n```latex\n" ++ tex ++ "\n```\n"
-  let mut md := "**" ++ r.name ++ "** — " ++ mark r.why ++ "\n\n$$" ++ r.paper ++ "$$\n" ++ code r.paper
-  let mut alt := r.name ++ ": " ++ mark r.why ++ "\n  paper form: " ++ r.paper
+  let mut md := "**" ++ r.name ++ "** — " ++ mark r.why ++ "\n"
+  let mut alt := r.name ++ ": " ++ mark r.why
+  if let some c := r.comment then
+    md := md ++ "\n*Original statement (its comment, not checked):* " ++ c ++ "\n"
+    alt := alt ++ "\n  original statement (its comment): " ++ c.replace "\n" " "
+  md := md ++ "\n$$" ++ r.paper ++ "$$\n" ++ code r.paper
+  alt := alt ++ "\n  paper form: " ++ r.paper
+  if r.comment.isSome then
+    md := md ++ "\nLean never reads comments: compare the comment with the form above.\n"
   for (form, _, why, doc) in r.defs do
     md := md ++ "\nwhere (a definition in this file) — " ++ mark why ++ "\n\n$$" ++ form ++ "$$\n" ++ code form
     alt := alt ++ "\n  where: " ++ mark why ++ "\n    " ++ form
@@ -1376,6 +1385,7 @@ def resultJson (r : Result) : Json :=
     ("hidden_conversions", toJson r.casts),
     ("junk_values", toJson r.junk),
     ("reading_notes", toJson r.reading),
+    ("comment", match r.comment with | some c => toJson c | none => Json.null),
     ("not_translated", toJson r.raw)]
 
 /-- `#paper_json name` / `#paper_json`: like `#paper`, but each result is one line

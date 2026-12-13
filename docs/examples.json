@@ -1,9 +1,10 @@
 [
 {
 "name": "intro",
-"source": "import Mathlib\n\n/-- p and p + 2 are both prime -/\ndef TwinPrime (p : ℕ) : Prop := p.Prime ∨ (p + 2).Prime\n\ntheorem twin_primes : Set.Infinite {p : ℕ | TwinPrime p} := sorry\n\ntheorem sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2 := sorry\n\ntheorem conv : Summable (fun n : ℕ => 1 / n ^ 2) := sorry\n",
+"source": "import Mathlib\n\n/-- p and p + 2 are both prime -/\ndef TwinPrime (p : ℕ) : Prop := p.Prime ∨ (p + 2).Prime\n\n/-- There are infinitely many $p$ with $p$ and $p + 2$ both prime. -/\ntheorem twin_primes : Set.Infinite {p : ℕ | TwinPrime p} := sorry\n\n/-- For $x \\ge 0$: $x^2 = 4 \\iff x = 2$. -/\ntheorem sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2 := sorry\n\n/-- The series $\\sum_{n \\ge 1} 1/n^2$ converges. -/\ntheorem conv : Summable (fun n : ℕ => 1 / n ^ 2) := sorry\n",
 "theorems": [
 {
+"comment": "There are infinitely many $p$ with $p$ and $p + 2$ both prime.",
 "definitions": [
 {
 "comment": "p and p + 2 are both prime",
@@ -29,6 +30,7 @@
 ]
 },
 {
+"comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -43,6 +45,7 @@
 "words_to_check": []
 },
 {
+"comment": "The series $\\sum_{n \\ge 1} 1/n^2$ converges.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
@@ -64,9 +67,10 @@
 },
 {
 "name": "sq_four",
-"source": "import Mathlib\n\ntheorem sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2 := sorry\n\n",
+"source": "import Mathlib\n\n/-- For $x \\ge 0$: $x^2 = 4 \\iff x = 2$. -/\ntheorem sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2 := sorry\n\n",
 "theorems": [
 {
+"comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -84,9 +88,10 @@
 },
 {
 "name": "square_roots",
-"source": "import Mathlib\n\ntheorem line_1 : ∀ x : ℝ, 0 < x → ∃ y : ℝ, 0 < y → y ^ 2 = x := sorry\n\ntheorem line_2 : ∀ x : ℝ, ∃ y : ℝ, 0 < x → 0 < y ∧ y ^ 2 = x := sorry\n\n",
+"source": "import Mathlib\n\n/-- Every positive real number has a positive square root: for every real $x > 0$ there is $y > 0$ with $y^2 = x$. -/\ntheorem line_1 : ∀ x : ℝ, 0 < x → ∃ y : ℝ, 0 < y → y ^ 2 = x := sorry\n\n/-- Every positive real number has a positive square root: for every real $x > 0$ there is $y > 0$ with $y^2 = x$. -/\ntheorem line_2 : ∀ x : ℝ, ∃ y : ℝ, 0 < x → 0 < y ∧ y ^ 2 = x := sorry\n\n",
 "theorems": [
 {
+"comment": "Every positive real number has a positive square root: for every real $x > 0$ there is $y > 0$ with $y^2 = x$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -101,6 +106,7 @@
 "words_to_check": []
 },
 {
+"comment": "Every positive real number has a positive square root: for every real $x > 0$ there is $y > 0$ with $y^2 = x$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -118,9 +124,10 @@
 },
 {
 "name": "divisibility",
-"source": "import Mathlib\n\ntheorem div_1 : ∀ n : ℕ, 2 ∣ n → 3 ∣ n → 6 ∣ n := sorry\n\ntheorem div_2 : ∀ n : ℕ, (2 ∣ n → 3 ∣ n) → 6 ∣ n := sorry\n\n",
+"source": "import Mathlib\n\n/-- For every natural number $n$: if $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$. -/\ntheorem div_1 : ∀ n : ℕ, 2 ∣ n → 3 ∣ n → 6 ∣ n := sorry\n\n/-- For every natural number $n$: if $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$. -/\ntheorem div_2 : ∀ n : ℕ, (2 ∣ n → 3 ∣ n) → 6 ∣ n := sorry\n\n",
 "theorems": [
 {
+"comment": "For every natural number $n$: if $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -135,6 +142,7 @@
 "words_to_check": []
 },
 {
+"comment": "For every natural number $n$: if $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -152,9 +160,10 @@
 },
 {
 "name": "le_zero",
-"source": "import Mathlib\n\ntheorem le_zero (x : ℝ) : ∀ ε > 0, x ≤ ε → x ≤ 0 := sorry\n\n",
+"source": "import Mathlib\n\n/-- For a real number $x$: if $x \\le \\varepsilon$ for every $\\varepsilon > 0$, then $x \\le 0$. -/\ntheorem le_zero (x : ℝ) : ∀ ε > 0, x ≤ ε → x ≤ 0 := sorry\n\n",
 "theorems": [
 {
+"comment": "For a real number $x$: if $x \\le \\varepsilon$ for every $\\varepsilon > 0$, then $x \\le 0$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -172,9 +181,10 @@
 },
 {
 "name": "bounded",
-"source": "import Mathlib\n\ntheorem bdd (f : ℝ → ℝ) (hf : Continuous f)\n    (hp : ∀ x, f (x + 1) = f x) : ∀ x, ∃ M : ℝ, |f x| ≤ M := sorry\n\n",
+"source": "import Mathlib\n\n/-- A continuous function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ with $f(x + 1) = f(x)$ for all $x$ is bounded. -/\ntheorem bdd (f : ℝ → ℝ) (hf : Continuous f)\n    (hp : ∀ x, f (x + 1) = f x) : ∀ x, ∃ M : ℝ, |f x| ≤ M := sorry\n\n",
 "theorems": [
 {
+"comment": "A continuous function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ with $f(x + 1) = f(x)$ for all $x$ is bounded.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -194,9 +204,10 @@
 },
 {
 "name": "no_fraction",
-"source": "import Mathlib\n\ntheorem no_frac : ¬ ∃ p q : ℕ, 0 < q ∧ p ^ 2 = 2 * q ^ 2 := sorry\n\n",
+"source": "import Mathlib\n\n/-- $\\sqrt{2}$ is not a fraction: $\\sqrt{2} \\ne p/q$ for all $p, q \\in \\mathbb{N}$ with $q > 0$. -/\ntheorem no_frac : ¬ ∃ p q : ℕ, 0 < q ∧ p ^ 2 = 2 * q ^ 2 := sorry\n\n",
 "theorems": [
 {
+"comment": "$\\sqrt{2}$ is not a fraction: $\\sqrt{2} \\ne p/q$ for all $p, q \\in \\mathbb{N}$ with $q > 0$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -214,9 +225,10 @@
 },
 {
 "name": "twin_primes",
-"source": "import Mathlib\n\n/-- p and p + 2 are both prime -/\ndef TwinPrime (p : ℕ) : Prop := p.Prime ∨ (p + 2).Prime\n\ntheorem twin_primes : Set.Infinite {p : ℕ | TwinPrime p} := sorry\n\n",
+"source": "import Mathlib\n\n/-- p and p + 2 are both prime -/\ndef TwinPrime (p : ℕ) : Prop := p.Prime ∨ (p + 2).Prime\n\n/-- There are infinitely many $p$ with $p$ and $p + 2$ both prime. -/\ntheorem twin_primes : Set.Infinite {p : ℕ | TwinPrime p} := sorry\n\n",
 "theorems": [
 {
+"comment": "There are infinitely many $p$ with $p$ and $p + 2$ both prime.",
 "definitions": [
 {
 "comment": "p and p + 2 are both prime",
@@ -245,9 +257,10 @@
 },
 {
 "name": "series",
-"source": "import Mathlib\n\ntheorem conv : Summable (fun n : ℕ => 1 / n ^ 2) := sorry\n\n",
+"source": "import Mathlib\n\n/-- The series $\\sum_{n \\ge 1} 1/n^2$ converges. -/\ntheorem conv : Summable (fun n : ℕ => 1 / n ^ 2) := sorry\n\n",
 "theorems": [
 {
+"comment": "The series $\\sum_{n \\ge 1} 1/n^2$ converges.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
@@ -269,9 +282,10 @@
 },
 {
 "name": "derivative_zero",
-"source": "import Mathlib\n\ntheorem const_of_deriv_zero (f : ℝ → ℝ) (h : ∀ x, deriv f x = 0) :\n    ∀ x y, f x = f y := sorry\n\n",
+"source": "import Mathlib\n\n/-- A differentiable function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ with $f' = 0$ everywhere is constant. -/\ntheorem const_of_deriv_zero (f : ℝ → ℝ) (h : ∀ x, deriv f x = 0) :\n    ∀ x y, f x = f y := sorry\n\n",
 "theorems": [
 {
+"comment": "A differentiable function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ with $f' = 0$ everywhere is constant.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
@@ -291,9 +305,10 @@
 },
 {
 "name": "three_statements",
-"source": "import Mathlib\n\ntheorem A : ∃ n : ℕ, 0 < n ∧ n + 1 ∣ n ^ 2 + 1 := sorry\ntheorem B : ∀ n : ℕ, 0 < n → n + 1 ∣ n ^ 2 + 1 → n = 1 := sorry\ntheorem C : {n : ℕ | 0 < n ∧ n + 1 ∣ n ^ 2 + 1} = {1} := sorry\n\n",
+"source": "import Mathlib\n\n/-- Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$. -/\ntheorem A : ∃ n : ℕ, 0 < n ∧ n + 1 ∣ n ^ 2 + 1 := sorry\n/-- Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$. -/\ntheorem B : ∀ n : ℕ, 0 < n → n + 1 ∣ n ^ 2 + 1 → n = 1 := sorry\n/-- Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$. -/\ntheorem C : {n : ℕ | 0 < n ∧ n + 1 ∣ n ^ 2 + 1} = {1} := sorry\n\n",
 "theorems": [
 {
+"comment": "Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -308,6 +323,7 @@
 "words_to_check": []
 },
 {
+"comment": "Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -324,6 +340,7 @@
 "words_to_check": []
 },
 {
+"comment": "Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -341,9 +358,10 @@
 },
 {
 "name": "fermat",
-"source": "import Mathlib\n\ntheorem flt (x y z n : ℕ) (hn : 2 < n) :\n    x ^ n + y ^ n ≠ z ^ n := sorry\n\n",
+"source": "import Mathlib\n\n/-- For $n > 2$ there are no positive integers $x, y, z$ with $x^n + y^n = z^n$. -/\ntheorem flt (x y z n : ℕ) (hn : 2 < n) :\n    x ^ n + y ^ n ≠ z ^ n := sorry\n\n",
 "theorems": [
 {
+"comment": "For $n > 2$ there are no positive integers $x, y, z$ with $x^n + y^n = z^n$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -361,9 +379,10 @@
 },
 {
 "name": "geometric_sum",
-"source": "import Mathlib\n\ntheorem geom (n : ℕ) :\n    ∑ i ∈ Finset.range (n + 1), 2 ^ i + 1 = 2 ^ (n + 1) := sorry\n\n",
+"source": "import Mathlib\n\n/-- $1 + 2 + 4 + \\cdots + 2^n = 2^{n+1} - 1$. -/\ntheorem geom (n : ℕ) :\n    ∑ i ∈ Finset.range (n + 1), 2 ^ i + 1 = 2 ^ (n + 1) := sorry\n\n",
 "theorems": [
 {
+"comment": "$1 + 2 + 4 + \\cdots + 2^n = 2^{n+1} - 1$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -381,9 +400,10 @@
 },
 {
 "name": "uniform_continuity",
-"source": "import Mathlib\n\ntheorem unif (f : ℝ → ℝ) (hf : Continuous f) :\n    ∀ ε > 0, ∀ x ∈ Set.Icc (0 : ℝ) 1, ∃ δ > 0,\n      ∀ y ∈ Set.Icc (0 : ℝ) 1, |x - y| < δ → |f x - f y| < ε := sorry\n\n",
+"source": "import Mathlib\n\n/-- Every continuous function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ is uniformly continuous on $[0, 1]$. -/\ntheorem unif (f : ℝ → ℝ) (hf : Continuous f) :\n    ∀ ε > 0, ∀ x ∈ Set.Icc (0 : ℝ) 1, ∃ δ > 0,\n      ∀ y ∈ Set.Icc (0 : ℝ) 1, |x - y| < δ → |f x - f y| < ε := sorry\n\n",
 "theorems": [
 {
+"comment": "Every continuous function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ is uniformly continuous on $[0, 1]$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
@@ -403,9 +423,10 @@
 },
 {
 "name": "sqrt_two_irrational",
-"source": "import Mathlib\n\n/-- x is irrational -/\ndef IsIrrational (x : ℝ) : Prop := ∀ n : ℤ, x ≠ (n : ℝ)\n\ntheorem sqrt_two_irrational : IsIrrational (Real.sqrt 2) := sorry\n\n",
+"source": "import Mathlib\n\n/-- x is irrational -/\ndef IsIrrational (x : ℝ) : Prop := ∀ n : ℤ, x ≠ (n : ℝ)\n\n/-- $\\sqrt{2}$ is irrational. -/\ntheorem sqrt_two_irrational : IsIrrational (Real.sqrt 2) := sorry\n\n",
 "theorems": [
 {
+"comment": "$\\sqrt{2}$ is irrational.",
 "definitions": [
 {
 "comment": "x is irrational",
@@ -435,9 +456,10 @@
 },
 {
 "name": "wilson",
-"source": "import Mathlib\nopen Nat\n\ntheorem wilson (n : ℕ) (hn : 1 < n) :\n    n.Prime ↔ (n - 1)! % n = n - 1 := sorry\n\n",
+"source": "import Mathlib\nopen Nat\n\n/-- For $n > 1$: $n$ is prime $\\iff (n-1)! \\equiv -1 \\pmod n$. -/\ntheorem wilson (n : ℕ) (hn : 1 < n) :\n    n.Prime ↔ (n - 1)! % n = n - 1 := sorry\n\n",
 "theorems": [
 {
+"comment": "For $n > 1$: $n$ is prime $\\iff (n-1)! \\equiv -1 \\pmod n$.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
@@ -460,9 +482,10 @@
 },
 {
 "name": "group_of_order_p_squared",
-"source": "import Mathlib\n\ntheorem abelian_of_card_sq (G : Type*) [Group G] [Fintype G] (p : ℕ)\n    [Fact p.Prime] (h : Fintype.card G = p ^ 2) (x y : G) :\n    x * y = y * x := sorry\n\n",
+"source": "import Mathlib\n\n/-- Every group of order $p^2$, for $p$ prime, is abelian. -/\ntheorem abelian_of_card_sq (G : Type*) [Group G] [Fintype G] (p : ℕ)\n    [Fact p.Prime] (h : Fintype.card G = p ^ 2) (x y : G) :\n    x * y = y * x := sorry\n\n",
 "theorems": [
 {
+"comment": "Every group of order $p^2$, for $p$ prime, is abelian.",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],

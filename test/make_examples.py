@@ -31,12 +31,14 @@ for i, line in enumerate(lines):
     m = re.match(r"(P_\S+?)\.(\S+): (✓|✗)(.*)", line)
     if m:
         cur = {"ns": m.group(1), "name": m.group(2), "ok": m.group(3) == "✓", "why": m.group(4),
-               "paper": "", "defs": [], "notes": []}
+               "paper": "", "defs": [], "notes": [], "comment": ""}
         results.append(cur)
         continue
     if cur is None:
         continue
-    if line.startswith("  paper form: "):
+    if line.startswith("  original statement (its comment): "):
+        cur["comment"] = line[len("  original statement (its comment): "):]
+    elif line.startswith("  paper form: "):
         cur["paper"] = line[len("  paper form: "):]
     elif line.startswith("  where: "):
         cur["defs"].append((line[len("  where: "):], lines[i + 1].strip()))
@@ -54,10 +56,12 @@ for r in results:
         parts.append(f"<h2>{html.escape(fname)}.lean</h2><pre>{html.escape(body)}</pre>")
     # the theorem as written in the file
     m = re.search(r"(?:theorem|lemma)\s+" + re.escape(r["name"]) + r"\b(.*?):=", sources[r["ns"]][1], re.S)
+    orig = (f"<div class=orig><span class=lbl>Original</span>{inline(r['comment'])}"
+            f" <span class=unchk>(its doc comment; Lean does not check it)</span></div>") if r["comment"] else ""
     stmt = ("theorem " + r["name"] + " " + " ".join(m.group(1).split())) if m else ""
     mark = ("<span class=ok>✓ checked by Lean: the same statement</span>" if r["ok"]
             else f"<span class=bad>✗ {html.escape(r['why'])}</span>")
-    parts.append(f"<div class=thm><b>{html.escape(r['name'])}</b> — {mark}"
+    parts.append(f"<div class=thm><b>{html.escape(r['name'])}</b> — {mark}" + orig
                  + (f"<div class=lean><span class=lbl>Lean</span><code>{html.escape(stmt)}</code></div>" if stmt else "")
                  + f"<div class=paper><span class=lbl>LaTeX</span>$${r['paper']}$$</div>")
     for status, form in r["defs"]:
@@ -96,8 +100,9 @@ page = f"""<!DOCTYPE html>
 body{{font:16px/1.5 system-ui,sans-serif;max-width:960px;margin:2em auto;padding:0 1em;color:#1d1d1f}}
 pre{{background:#f2f4f8;padding:.6em;overflow-x:auto;font-size:14px}}
 .thm{{border-left:3px solid #4a7;padding-left:1em;margin:1em 0}} .paper{{font-size:17px}}
+.orig{{margin:.5em 0 .2em}} .unchk{{color:#60646c;font-size:13px}}
 .lean{{margin:.5em 0 .2em}} .lean code{{display:inline-block;font-size:14px;padding:.3em .5em;white-space:pre-wrap}}
-.lbl{{display:inline-block;min-width:3.6em;font-size:12px;color:#60646c;text-transform:uppercase;letter-spacing:.04em}}
+.lbl{{display:inline-block;min-width:5.6em;font-size:12px;color:#60646c;text-transform:uppercase;letter-spacing:.04em}}
 .paper .lbl{{vertical-align:middle}} .paper .katex-display{{display:inline-block;margin:.4em 0}}
 li.read{{background:#fff7e0;padding:.2em .4em;border-radius:4px;list-style:none;margin-left:-1.2em}}
 .ok{{color:#070}} .bad{{color:#c00}} code{{background:#f2f2f4;padding:0 .25em}}

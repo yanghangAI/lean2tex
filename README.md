@@ -127,7 +127,7 @@ Each theorem comes back as
  "latex": "\\forall x \\in \\mathbb{R}:\\ \\bigl(0 \\le x \\Rightarrow x^{2} = 4\\bigr) \\iff x = 2",
  "verified": true, "why_not_verified": null, "lean_read_back": "…", "definitions": [],
  "words_to_check": [], "hidden_conversions": [], "junk_values": [], "not_translated": [],
- "reading_notes": []}
+ "reading_notes": [], "comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$."}
 ```
 
 Exit code 0 means all verified, 1 some not verified, 2 a Lean or usage error.
@@ -151,6 +151,9 @@ python3 test/make_site_data.py     # the 17 example files through the command li
 
 ## Limits
 
+- A theorem's doc comment is shown as its **original statement**, beside the checked LaTeX, so you
+  can compare what it is meant to say with what it says. Lean never reads comments: the comment
+  itself is not checked.
 - A ✓ says the LaTeX is the same statement as the Lean, read literally. It cannot stop a reader
   from reading more into it. For shapes readers predictably over-read, a **How to read it** note is
   added by fixed rules: for example "∀ n: conditions ⇒ n = 1" says 1 is the only possible value,
