@@ -1396,7 +1396,7 @@ def logicLemmas : String :=
   "and_imp, imp_and, forall_and, exists_prop, exists_and_left, exists_and_right, " ++
   "not_forall, not_exists, not_not, not_and, not_or, or_imp, forall_exists_index, " ++
   "and_assoc, or_assoc, ne_eq, ge_iff_le, gt_iff_lt, iff_self, implies_true, and_true, " ++
-  "true_and, forall_const, Set.ext_iff, Set.mem_setOf_eq, Set.mem_singleton_iff, " ++
+  "true_and, forall_const, Set.ext_iff, Set.mem_ofPred_eq, Set.mem_singleton_iff, " ++
   "Set.subset_def, Set.mem_Icc, Set.mem_Ico, Set.mem_Ioc, Set.mem_Ioo, Set.mem_Ici, " ++
   "Set.mem_Iic, Set.mem_Ioi, Set.mem_Iio"
 
@@ -1530,7 +1530,7 @@ def solutionSet? (t : Expr) : MetaM (Option Expr) :=
 /-- Rewrites that change notation only (the set-builder and set-literal membership, a curried
 "if A, then if B" against "if A and B", and lean2tex's paper operations). -/
 def notationTactic : String :=
-  "(simp only [Set.le_eq_subset, Set.subset_def, Set.mem_setOf_eq, Set.mem_singleton_iff, Set.mem_insert_iff, " ++
+  "(simp only [Set.subset_def, Set.mem_ofPred_eq, Set.mem_singleton_iff, Set.mem_insert_iff, " ++
   "and_imp, Lean2Tex.Paper.sub, Lean2Tex.Paper.nsub, Lean2Tex.Paper.div, Lean2Tex.Paper.ndiv, " ++
   "Lean2Tex.Paper.idiv]) <;> exact Iff.rfl"
 

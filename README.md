@@ -217,6 +217,7 @@ lake env lean test/Planted.lean    # 25 planted mistakes, all refused (errors ot
 python3 test/make_site_data.py     # the 17 example files through the command line, all verified
 python3 test/robust_test.py        # statements it can't read back fail alone, as ✗
 python3 test/compare_test.py       # 7 comparisons and the probe, with known answers
+python3 test/lemma_names_test.py  # every Mathlib name in the tactic strings exists and is not deprecated
 ```
 
 ## Limits
