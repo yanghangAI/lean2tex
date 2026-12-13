@@ -37,7 +37,7 @@ with sync_playwright() as p:
                     frs[0].get_by_text("All Messages").first.click(timeout=5000); unfolded = True
                 except Exception:
                     pass
-            # what a person copies: the text of the code block under "For the translator page"
+            # what a person copies: the text of the code block under "For the lean2tex page"
             block = frs[0].evaluate("""() => { for (const c of document.querySelectorAll('pre, code'))
                 if (c.innerText.trim().startsWith('{"lean2tex"')) return c.innerText; return null; }""")
             if block:
@@ -47,7 +47,6 @@ with sync_playwright() as p:
     ed.screenshot(path=f"{out}-editor.png")
     if block:
         pg.bring_to_front()
-        pg.click(".wait summary")   # the paste box is optional, folded
         pg.fill("#paste", block)
         time.sleep(1)
         print("cards:", pg.evaluate("document.querySelectorAll('.card').length"),

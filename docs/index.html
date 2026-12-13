@@ -91,7 +91,7 @@
   .wait .k { font-size: .85em; margin: .3em 0 .6em; }
   .wait img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; margin: .4em 0; }
   .wait details summary { cursor: pointer; color: var(--accent); }
-  .wait textarea { width: 100%; height: 6em; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: .5em; }
+  .wait textarea { display: block; margin-top: .6em; width: 100%; height: 4.5em; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: .5em; }
   .err { color: var(--bad); font-size: .9em; }
 
   footer { max-width: 1280px; margin: 2.5em auto 0; padding: 0 1.2em 2.5em; color: var(--muted); font-size: .9em; }
@@ -309,17 +309,15 @@ $("go").onclick = async () => {
   $("results").innerHTML = `<div class="wait">
     <ol class="help">
       <li>Lean checks your file in the editor below. The first run takes a minute or two.</li>
-      <li>Then click <b>All Messages</b>, under the code. Your results are there, one block per theorem:
-        what it says, and what only you can check. Scroll inside the editor.
-        <a class="pic" href="help-embed.jpg" target="_blank">Where? (picture)</a></li>
+      <li>Click <b>All Messages</b>, under the code. <a class="pic" href="help-embed.jpg" target="_blank">Where? (picture)</a></li>
+      <li>Scroll to the end of the messages. Under “For the lean2tex page”, triple-click the block to select
+        all of it, copy it, and paste it in the box under the editor. Your results appear here.
+        <a class="pic" href="help-copy.jpg" target="_blank">Where? (picture)</a></li>
     </ol>
     <iframe id="editor" title="Lean web editor" src="${esc(url)}"></iframe>
-    <p class="k"><a href="${esc(url)}" target="_blank" rel="noopener">Open it in a new tab instead ↗</a></p>
-    <details><summary>Optional: show the results here as cards</summary>
-    <p>At the end of the messages, select the whole block under “For the translator page” (it is long), copy it, and paste it here.</p>
-    <a href="help-3.jpg" target="_blank"><img src="help-3.jpg" alt="The block to copy, under For the translator page"></a>
-    <textarea id="paste" placeholder='Paste here: {"lean2tex":1,…}'></textarea>
-    <div id="pasteerr" class="err"></div></details></div>`;
+    <textarea id="paste" placeholder='③ Paste the block here: {"lean2tex":1,…}'></textarea>
+    <div id="pasteerr" class="err"></div>
+    <p class="k"><a href="${esc(url)}" target="_blank" rel="noopener">Open the editor in a new tab instead ↗</a></p></div>`;
   if (window.matchMedia("(max-width: 1000px)").matches) $("results").scrollIntoView({behavior: "smooth"});
   $("paste").addEventListener("input", () => {
     const s = $("paste").value.trim();

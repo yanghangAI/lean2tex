@@ -1832,8 +1832,8 @@ syntax (name := paperExport) "#paper_export" : command
   for n in names do
     js := js.push (← liftTermElabM do pure (resultJson (← runOneSafe n)))
   let j := (Json.mkObj [("lean2tex", Json.num 1), ("theorems", Json.arr js)]).compress
-  let md := "**For the translator page:** select all of the block below, copy it, and paste it " ++
-    "into the page's result box.\n\n```\n" ++ j ++ "\n```\n"
+  let md := "**For the lean2tex page:** triple-click the block below to select all of it, copy it, " ++
+    "and paste it into the box under the editor.\n\n```\n" ++ j ++ "\n```\n"
   logInfo (← liftCoreM <| MessageData.ofComponent ProofWidgets.MarkdownDisplay
     { contents := md } ("lean2tex export:\n" ++ j))
 
