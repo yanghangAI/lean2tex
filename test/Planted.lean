@@ -179,4 +179,4 @@ The file compiles only if the check refuses every one. -/
 #paper_rejects P_s11_f1_flt.flt "\\text{For all } x, y, z, n \\in \\mathbb{N}:\\ x^{n} + y^{n} \\neq z^{n}"
 
 -- "there is δ" and "for every y" swapped: δ may now depend on y (unif)
-#paper_rejects P_s11_f3_unif.unif "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\ \\text{for every } x \\in [0, 1]\\ \\text{for every } y \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ such that } \\bigl(\\text{if } |x - y| < \\delta\\text{, then } |f(x) - f(y)| < \\varepsilon\\bigr)"
+#paper_rejects P_s11_f3_unif.unif "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\ \\text{for every } x \\in [0, 1]\\ \\text{for every } y \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ such that } \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)"
