@@ -20,6 +20,7 @@
 "lean_read_back": "(Set.Infinite ({p : ℕ | (TwinPrime (p))}))",
 "name": "twin_primes",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
@@ -36,6 +37,7 @@
 "lean_read_back": "∀ x : ℝ, (((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2))))",
 "name": "sq_four",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -51,6 +53,7 @@
 "lean_read_back": "(Summable ((fun n : ℕ => (Lean2Tex.Paper.ndiv (1) (((n) ^ (2)))))))",
 "name": "conv",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
@@ -72,6 +75,7 @@
 "lean_read_back": "∀ x : ℝ, (((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2))))",
 "name": "sq_four",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -91,6 +95,7 @@
 "lean_read_back": "∀ x : ℝ, ∀ (_ : ((0) < (x))), (∃ y : ℝ, (∀ (_ : ((0) < (y))), (((((y) ^ (2))) = (x)))))",
 "name": "line_1",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -104,6 +109,7 @@
 "lean_read_back": "∀ x : ℝ, ∃ y : ℝ, (∀ (_ : ((0) < (x))), ((((((0) < (y))) ∧ (((((y) ^ (2))) = (x)))))))",
 "name": "line_2",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -123,6 +129,7 @@
 "lean_read_back": "∀ n : ℕ, ∀ (_ : ((2) ∣ (n))), ∀ (_ : ((3) ∣ (n))), (((6) ∣ (n)))",
 "name": "div_1",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -136,6 +143,7 @@
 "lean_read_back": "∀ n : ℕ, ∀ (_ : (∀ (_ : ((2) ∣ (n))), (((3) ∣ (n))))), (((6) ∣ (n)))",
 "name": "div_2",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -155,6 +163,7 @@
 "lean_read_back": "∀ x : ℝ, ∀ ε : ℝ, ε > (0) → ∀ (_ : ((x) ≤ (ε))), (((x) ≤ (0)))",
 "name": "le_zero",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -174,6 +183,7 @@
 "lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (Continuous (f))), ∀ (_ : (∀ x : ℝ, (((f ((x + 1)))) = ((f (x)))))), (∀ x : ℝ, ∃ M : ℝ, (((abs ((f (x))))) ≤ (M)))",
 "name": "bdd",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
@@ -195,6 +205,7 @@
 "lean_read_back": "(¬ ((∃ p : ℕ, ∃ q : ℕ, ((((0) < (q))) ∧ (((((p) ^ (2))) = ((2 * ((q) ^ (2))))))))))",
 "name": "no_frac",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -222,6 +233,7 @@
 "lean_read_back": "(Set.Infinite ({p : ℕ | (TwinPrime (p))}))",
 "name": "twin_primes",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
@@ -246,6 +258,7 @@
 "lean_read_back": "(Summable ((fun n : ℕ => (Lean2Tex.Paper.ndiv (1) (((n) ^ (2)))))))",
 "name": "conv",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
@@ -269,6 +282,7 @@
 "lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (∀ x : ℝ, (((deriv f (x))) = (0)))), (∀ x : ℝ, ∀ y : ℝ, (((f (x))) = ((f (y)))))",
 "name": "const_of_deriv_zero",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -288,6 +302,7 @@
 "lean_read_back": "∃ n : ℕ, ((((0) < (n))) ∧ ((((n + 1)) ∣ ((((n) ^ (2)) + 1)))))",
 "name": "A",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -301,6 +316,9 @@
 "lean_read_back": "∀ n : ℕ, ∀ (_ : ((0) < (n))), ∀ (_ : (((n + 1)) ∣ ((((n) ^ (2)) + 1)))), (((n) = (1)))",
 "name": "B",
 "not_translated": [],
+"reading_notes": [
+"Possible values only. This says that when the conditions before $\\Rightarrow$ hold, $n$ can only be as stated. It does not say the stated values satisfy the conditions: that is a separate fact, and if nothing satisfies them the statement is true anyway. Example: $\\sqrt{x} = -1 \\Rightarrow x = 1$ is true (squaring gives it), yet $x = 1$ is not a solution, since $\\sqrt{1} = 1$. To say the values are exactly the solutions, a statement uses $\\iff$ or a set: $\\{x : \\ldots\\} = \\{\\ldots\\}$."
+],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -314,6 +332,7 @@
 "lean_read_back": "(({n : ℕ | ((((0) < (n))) ∧ ((((n + 1)) ∣ ((((n) ^ (2)) + 1)))))}) = ({(1)}))",
 "name": "C",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -333,6 +352,7 @@
 "lean_read_back": "∀ x : ℕ, ∀ y : ℕ, ∀ z : ℕ, ∀ n : ℕ, ∀ (_ : ((2) < (n))), ((((((x) ^ (n)) + ((y) ^ (n)))) ≠ (((z) ^ (n)))))",
 "name": "flt",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -352,6 +372,7 @@
 "lean_read_back": "∀ n : ℕ, (((((∑ i ∈ Finset.range ((n) + 1), (((2) ^ (i))))) + 1)) = (((2) ^ ((n + 1)))))",
 "name": "geom",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -371,6 +392,7 @@
 "lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (Continuous (f))), (∀ ε : ℝ, ε > (0) → ∀ x ∈ (Set.Icc (0) (1) : Set ℝ), ∃ δ : ℝ, δ > (0) ∧ ∀ y ∈ (Set.Icc (0) (1) : Set ℝ), (∀ (_ : (((abs ((Lean2Tex.Paper.sub (x) (y))))) < (δ))), ((((abs ((Lean2Tex.Paper.sub ((f (x))) ((f (y))))))) < (ε)))))",
 "name": "unif",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
@@ -404,6 +426,7 @@
 "lean_read_back": "(IsIrrational ((Real.sqrt (2))))",
 "name": "sqrt_two_irrational",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": []
@@ -426,6 +449,7 @@
 "lean_read_back": "∀ n : ℕ, ∀ (_ : ((1) < (n))), (((((Nat.Prime (n))) ↔ (((((Nat.factorial (((Lean2Tex.Paper.nsub (n) (1))))) % n)) = ((Lean2Tex.Paper.nsub (n) (1))))))))",
 "name": "wilson",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [
@@ -447,6 +471,7 @@
 "lean_read_back": "∀ G : Type _, ∀ (_ : (Group (G))), ∀ (_ : (Fintype (G))), (∀ p : ℕ, ∀ (_ : (Fact ((Nat.Prime (p))))), ∀ (_ : (((Fintype.card (G))) = (((p) ^ (2))))), (∀ x : G, ∀ y : G, (((x * y)) = ((y * x)))))",
 "name": "abelian_of_card_sq",
 "not_translated": [],
+"reading_notes": [],
 "verified": true,
 "why_not_verified": null,
 "words_to_check": [

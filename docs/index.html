@@ -44,6 +44,7 @@
   .label { font-size: .85em; color: var(--muted); }
   .notes { margin: .5em 0 0; padding-left: 1.2em; font-size: .9em; color: #3a3d42; }
   .notes li { margin: .15em 0; }
+  .notes li.read { list-style: none; margin-left: -1.2em; background: #fff7e0; border-radius: 6px; padding: .4em .6em; }
   .notes code, .comment code { background: var(--soft); padding: 0 .25em; border-radius: 3px; font-size: .92em; }
   .why { color: var(--bad); font-size: .9em; }
   .comment { font-size: .9em; color: #3a3d42; margin-top: .3em; }
@@ -167,11 +168,12 @@ function render(theorems) {
       c.appendChild(w);
     }
     const notes = [];
+    for (const s of (t.reading_notes || [])) notes.push({read: true, s});
     for (const s of t.words_to_check) notes.push("Lean name kept: " + s.split(":")[0] + ". Check what it means in Mathlib.");
     for (const s of t.hidden_conversions) notes.push(s);
     for (const s of t.junk_values) notes.push(s);
     for (const s of t.not_translated) notes.push("Not translated: " + s);
-    if (notes.length) c.insertAdjacentHTML("beforeend", '<ul class="notes">' + notes.map(n => "<li>" + note(n) + "</li>").join("") + "</ul>");
+    if (notes.length) c.insertAdjacentHTML("beforeend", '<ul class="notes">' + notes.map(n => n.read ? '<li class="read"><b>How to read it.</b> ' + note(n.s) + "</li>" : "<li>" + note(n) + "</li>").join("") + "</ul>");
     out.appendChild(c);
   }
   $("copyall").hidden = !theorems.some(t => t.verified);

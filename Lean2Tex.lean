@@ -1209,8 +1209,46 @@ structure Result where
   casts : Array String
   junk : Array String
   raw : Array String
+  reading : Array String := #[]  -- notes on how a reader may over-read the statement
 
 def verified (r : Result) : Bool := r.why.isNone && r.defs.all (·.2.2.1.isNone)
+
+/-- `x = c` (`x` one of `vars`, `c` closed), several joined by "or" / "and": the variables. -/
+partial def valueVars (vars : Array FVarId) (closed : Expr → Bool) (e : Expr) :
+    Option (Array FVarId) :=
+  if e.isAppOfArity ``Or 2 || e.isAppOfArity ``And 2 then do
+    let a ← valueVars vars closed e.appFn!.appArg!
+    let b ← valueVars vars closed e.appArg!
+    pure (a ++ b.filter (!a.contains ·))
+  else if e.isAppOfArity ``Eq 3 then
+    let l := e.appFn!.appArg!
+    let r := e.appArg!
+    if l.isFVar && vars.contains l.fvarId! && closed r then some #[l.fvarId!]
+    else if r.isFVar && vars.contains r.fvarId! && closed l then some #[r.fvarId!]
+    else none
+  else none
+
+/-- Notes on statement shapes that readers predictably over-read. Fixed rules on the
+shape of the statement, so they are warnings to read carefully, not claims Lean checked. -/
+def readingNotes (type : Expr) : MetaM (Array String) :=
+  forallTelescope type fun xs body => do
+    let mut vars : Array FVarId := #[]
+    let mut hyps := 0
+    for x in xs do
+      if ← isProp (← inferType x) then hyps := hyps + 1 else vars := vars.push x.fvarId!
+    if hyps == 0 then return #[]
+    -- `x = c`, with `x` a variable of the statement and `c` mentioning none of them;
+    -- several joined by "or" / "and"
+    let closed (e : Expr) : Bool := !e.hasAnyFVar (fun f => xs.any (·.fvarId! == f))
+    let some vs := valueVars vars closed body | return #[]
+    let names ← vs.mapM fun v => do pure (Print.varTeX (← v.getDecl).userName)
+    let vtex := "$" ++ ", ".intercalate names.toList ++ "$"
+    return #["Possible values only. This says that when the conditions before $\\Rightarrow$ hold, " ++
+      vtex ++ " can only be as stated. It does not say the stated values satisfy the conditions: " ++
+      "that is a separate fact, and if nothing satisfies them the statement is true anyway. " ++
+      "Example: $\\sqrt{x} = -1 \\Rightarrow x = 1$ is true (squaring gives it), " ++
+      "yet $x = 1$ is not a solution, since $\\sqrt{1} = 1$. To say the values are exactly the " ++
+      "solutions, a statement uses $\\iff$ or a set: $\\{x : \\ldots\\} = \\{\\ldots\\}$."]
 
 /-- Print, read back, check: one theorem. -/
 def runOne (n : Name) (latexOverride : Option String := none)
@@ -1252,8 +1290,9 @@ def runOne (n : Name) (latexOverride : Option String := none)
     match rd with
     | .error e => dres := dres.push (form, none, some ("the reader could not read it: " ++ e), doc)
     | .ok src => dres := dres.push (form, some src, ← checkRfl src, doc)
+  let reading ← readingNotes ci.type
   return { name := n.toString, print, paper, readback, why, defs := dres,
-           words := st.words, casts := st.casts, junk := st.junk, raw := st.raw }
+           words := st.words, casts := st.casts, junk := st.junk, raw := st.raw, reading }
 
 /-- The message: typeset where widgets work (the web editor, VS Code), plain text elsewhere. -/
 def message (r : Result) : CoreM MessageData := do
@@ -1273,10 +1312,12 @@ def message (r : Result) : CoreM MessageData := do
   let section_ (title : String) (xs : Array String) : String :=
     if xs.isEmpty then "" else
       "\n**" ++ title ++ "**\n\n" ++ String.join (xs.toList.map ("- " ++ · ++ "\n"))
-  md := md ++ section_ "Words to check (step 4): Lean names, kept as they are" r.words
+  md := md ++ section_ "How to read it" r.reading
+    ++ section_ "Words to check (step 4): Lean names, kept as they are" r.words
     ++ section_ "Hidden conversions (step 5)" r.casts
     ++ section_ "Junk values to think about (step 6)" r.junk
     ++ section_ "Not translated: read these in Lean" r.raw
+  for w in r.reading do alt := alt ++ "\n  how to read it: " ++ w
   for w in r.words do alt := alt ++ "\n  word (step 4): " ++ w
   for w in r.casts do alt := alt ++ "\n  conversion (step 5): " ++ w
   for w in r.junk do alt := alt ++ "\n  junk value (step 6): " ++ w
@@ -1334,6 +1375,7 @@ def resultJson (r : Result) : Json :=
     ("words_to_check", toJson r.words),
     ("hidden_conversions", toJson r.casts),
     ("junk_values", toJson r.junk),
+    ("reading_notes", toJson r.reading),
     ("not_translated", toJson r.raw)]
 
 /-- `#paper_json name` / `#paper_json`: like `#paper`, but each result is one line

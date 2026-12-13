@@ -29,6 +29,9 @@ Run it from inside a Lean project that requires lean2tex (see below). Commands p
 - `words_to_check`: Lean names kept as `\mathtt{…}` (e.g. `\mathtt{Nat{.}Prime}`).
   Lean cannot check what a word means in English; if you gloss one in prose, say it is
   your gloss.
+- `reading_notes`: warnings on statement shapes readers over-read, e.g. "∀ n: conditions ⇒ n = 1"
+  says only that 1 is the only possible value, not that 1 satisfies the conditions. Pass them on;
+  do not describe such a theorem as "the solutions are …".
 - Always pass on `junk_values` and `hidden_conversions` to the reader (e.g. ⌊a/b⌋ on ℕ
   rounds down and a/0 = 0; √x = 0 for x < 0).
 - `definitions` lists definitions from the same file, unfolded and checked; a

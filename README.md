@@ -126,7 +126,8 @@ Each theorem comes back as
 {"name": "sq_four", "lean": "sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2",
  "latex": "\\forall x \\in \\mathbb{R}:\\ \\bigl(0 \\le x \\Rightarrow x^{2} = 4\\bigr) \\iff x = 2",
  "verified": true, "why_not_verified": null, "lean_read_back": "…", "definitions": [],
- "words_to_check": [], "hidden_conversions": [], "junk_values": [], "not_translated": []}
+ "words_to_check": [], "hidden_conversions": [], "junk_values": [], "not_translated": [],
+ "reading_notes": []}
 ```
 
 Exit code 0 means all verified, 1 some not verified, 2 a Lean or usage error.
@@ -149,6 +150,11 @@ python3 test/make_site_data.py     # the 17 example files through the command li
 ```
 
 ## Limits
+
+- A ✓ says the LaTeX is the same statement as the Lean, read literally. It cannot stop a reader
+  from reading more into it. For shapes readers predictably over-read, a **How to read it** note is
+  added by fixed rules: for example "∀ n: conditions ⇒ n = 1" says 1 is the only possible value,
+  not that 1 satisfies the conditions (√x = −1 ⇒ x = 1 is true, but 1 is not a solution).
 
 - It is new, and tested on a small set of statements. A ✗ or "not translated" means "read this
   one in Lean", never "the statement is wrong".

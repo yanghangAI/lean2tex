@@ -41,7 +41,7 @@ for i, line in enumerate(lines):
     elif line.startswith("  where: "):
         cur["defs"].append((line[len("  where: "):], lines[i + 1].strip()))
     else:
-        m = re.match(r"  (word \(step 4\)|conversion \(step 5\)|junk value \(step 6\)|NOT TRANSLATED): (.*)", line)
+        m = re.match(r"  (how to read it|word \(step 4\)|conversion \(step 5\)|junk value \(step 6\)|NOT TRANSLATED): (.*)", line)
         if m:
             cur["notes"].append((m.group(1), m.group(2)))
 
@@ -52,15 +52,19 @@ for r in results:
         seen.add(r["ns"])
         fname, body = sources[r["ns"]]
         parts.append(f"<h2>{html.escape(fname)}.lean</h2><pre>{html.escape(body)}</pre>")
+    # the theorem as written in the file
+    m = re.search(r"(?:theorem|lemma)\s+" + re.escape(r["name"]) + r"\b(.*?):=", sources[r["ns"]][1], re.S)
+    stmt = ("theorem " + r["name"] + " " + " ".join(m.group(1).split())) if m else ""
     mark = ("<span class=ok>✓ checked by Lean: the same statement</span>" if r["ok"]
             else f"<span class=bad>✗ {html.escape(r['why'])}</span>")
     parts.append(f"<div class=thm><b>{html.escape(r['name'])}</b> — {mark}"
-                 f"<div class=paper>$${r['paper']}$$</div>")
+                 + (f"<div class=lean><span class=lbl>Lean</span><code>{html.escape(stmt)}</code></div>" if stmt else "")
+                 + f"<div class=paper><span class=lbl>LaTeX</span>$${r['paper']}$$</div>")
     for status, form in r["defs"]:
         parts.append(f"<div>where (a definition in this file) — {html.escape(status)}</div>"
                      f"<div class=paper>$${form}$$</div>")
     if r["notes"]:
-        parts.append("<ul>" + "".join(f"<li><i>{html.escape(k)}</i>: {inline(v)}</li>"
+        parts.append("<ul>" + "".join(f"<li{' class=read' if k == 'how to read it' else ''}><i>{html.escape(k)}</i>: {inline(v)}</li>"
                                       for k, v in r["notes"]) + "</ul>")
     parts.append("</div>")
 
@@ -92,6 +96,10 @@ page = f"""<!DOCTYPE html>
 body{{font:16px/1.5 system-ui,sans-serif;max-width:960px;margin:2em auto;padding:0 1em;color:#1d1d1f}}
 pre{{background:#f2f4f8;padding:.6em;overflow-x:auto;font-size:14px}}
 .thm{{border-left:3px solid #4a7;padding-left:1em;margin:1em 0}} .paper{{font-size:17px}}
+.lean{{margin:.5em 0 .2em}} .lean code{{display:inline-block;font-size:14px;padding:.3em .5em;white-space:pre-wrap}}
+.lbl{{display:inline-block;min-width:3.6em;font-size:12px;color:#60646c;text-transform:uppercase;letter-spacing:.04em}}
+.paper .lbl{{vertical-align:middle}} .paper .katex-display{{display:inline-block;margin:.4em 0}}
+li.read{{background:#fff7e0;padding:.2em .4em;border-radius:4px;list-style:none;margin-left:-1.2em}}
 .ok{{color:#070}} .bad{{color:#c00}} code{{background:#f2f2f4;padding:0 .25em}}
 td{{border-bottom:1px solid #ddd;padding:.25em .6em;vertical-align:top}}
 </style></head><body>
