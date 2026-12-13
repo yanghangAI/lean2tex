@@ -36,7 +36,7 @@
   .badge { font-family: system-ui, sans-serif; font-size: .8em; font-weight: 600; padding: .1em .5em; border-radius: 999px; }
   .badge.ok { color: var(--ok); background: var(--okbg); }
   .badge.bad { color: var(--bad); background: var(--badbg); }
-  .math { overflow-x: auto; padding: .3em 0; }
+  .math { overflow-x: auto; padding: .4em 0; font-size: 1.12em; line-height: 2; text-align: center; }
   .texline { display: flex; gap: .5em; align-items: flex-start; margin-top: .3em; }
   .texline code { flex: 1; display: block; background: var(--soft); border-radius: 6px; padding: .45em .6em; font: 12.5px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
   .copy { font: inherit; font-size: .8em; padding: .35em .6em; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
@@ -116,7 +116,7 @@
   Logic, numbers, arithmetic, relations, sets and sums are translated. Other Mathlib words stay as their Lean
   names, such as <code>Nat.Prime</code>, because Lean cannot check what a word means in English.</p>
   <p>Your code runs in the free <a href="https://live.lean-lang.org">Lean web editor</a>, which opens in a new tab;
-  the examples above were translated in advance. <a href="examples.html">More examples, and 18 planted mistakes the check refuses.</a></p>
+  the examples above were translated in advance. <a href="examples.html">More examples, and 24 planted mistakes the check refuses.</a></p>
   <p><b>For coding agents and your own machine:</b> a command-line tool gives the same results as JSON, and also
   goes from LaTeX to Lean and checks LaTeX written by a person or an AI. See the
   <a href="https://github.com/yanghangAI/lean2tex#for-coding-agents">README</a>.</p>
@@ -148,7 +148,8 @@ function copyBtn(text) {
 }
 function texBlock(latex) {
   const d = document.createElement("div");
-  d.innerHTML = '<div class="math">' + tex(latex, true) + '</div><div class="texline"><code></code></div>';
+  // inline mode, display size: a long sentence can break at its relations instead of running off
+  d.innerHTML = '<div class="math">' + tex("\\displaystyle " + latex, false) + '</div><div class="texline"><code></code></div>';
   d.querySelector("code").textContent = latex;
   d.querySelector(".texline").appendChild(copyBtn(latex));
   return d;

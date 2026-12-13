@@ -157,3 +157,23 @@ The file compiles only if the check refuses every one. -/
 
 -- ∃ printed as ∀
 #paper_rejects P_s9_abc.A "\\forall n \\in \\mathbb{N}:\\ 0 < n\\text{ and }n + 1 \\mid n^{2} + 1"
+
+/-! ### The same kind of mistakes, in the sentence form the printer now writes -/
+
+-- the "then" takes in the ⇔: brackets lost (sq_four)
+#paper_rejects P_s5_p5_sq.sq_four "\\text{For every } x \\in \\mathbb{R}:\\ \\text{if } 0 \\le x\\text{, then } x^{2} = 4 \\iff x = 2"
+
+-- the inner "if" flattened into a second assumption (div_2 printed as div_1)
+#paper_rejects P_s5_p1_div.div_2 "\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 2 \\mid n\\text{ and }3 \\mid n\\text{, then } 6 \\mid n"
+
+-- "there is" and "for every" swapped (line_2: y may no longer depend on x)
+#paper_rejects P_s5_p2_sqrt.line_2 "\\text{There is } y \\in \\mathbb{R}\\ \\text{for every } x \\in \\mathbb{R}\\text{ such that } \\bigl(\\text{if } 0 < x\\text{, then } \\bigl(0 < y\\text{ and }y^{2} = x\\bigr)\\bigr)"
+
+-- "and" for "or" inside "there are no" (no_frac)
+#paper_rejects P_s5_p6_frac.no_frac "\\text{There are no } p, q \\in \\mathbb{N}\\text{ such that } 0 < q\\text{ or }p^{2} = 2 q^{2}"
+
+-- a strict relation made weak in an assumption (B: n = 0 now allowed)
+#paper_rejects P_s9_abc.B "\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 0 \\le n\\text{ and }n + 1 \\mid n^{2} + 1\\text{, then } n = 1"
+
+-- the assumption dropped from "if …, then" (flt)
+#paper_rejects P_s11_f1_flt.flt "\\text{For all } x, y, z, n \\in \\mathbb{N}:\\ x^{n} + y^{n} \\neq z^{n}"

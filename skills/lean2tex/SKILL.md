@@ -18,7 +18,7 @@ Run it from inside a Lean project that requires lean2tex (see below). Commands p
     lean2tex path/File.lean --format tex         # name<TAB>latex, verified ones only
 
 ## LaTeX → Lean
-    lean2tex read '\forall x \in \mathbb{R}:\ 0 \le x \Rightarrow \sqrt{x}^{2} = x'
+    lean2tex read '\text{For every } x \in \mathbb{R}:\ \text{if } 0 \le x\text{, then } \sqrt{x}^{2} = x'
 
 ## Check LaTeX against a theorem
     lean2tex check path/File.lean --name my_thm --latex '…'
@@ -41,8 +41,11 @@ Run it from inside a Lean project that requires lean2tex (see below). Commands p
 - Exit code: 0 all verified, 1 some not verified, 2 Lean or usage error.
 
 ## Paper-form conventions (needed to write LaTeX that `read`/`check` accept)
-- A quantifier reaches to the end of the line: `\forall x \in \mathbb{R}\ \exists y \in \mathbb{R}:\ P`.
-- `P,\ Q \Rightarrow R` means P and Q imply R. A statement inside another is bracketed with `\bigl(…\bigr)`.
+- Sentences: `\text{For every } x \in \mathbb{R}\ \text{there is } y \in \mathbb{R}\text{ such that } P`,
+  `\text{if } A\text{ and }B\text{, then } C` (A, B separate assumptions: `A → B → C`; bracket an
+  assumption that is itself an "and"), `\text{there are no } p, q \in \mathbb{N}\text{ such that } P`.
+  "for every", "there is", "then" reach to the end. A statement inside another is bracketed with
+  `\bigl(…\bigr)`. The symbol forms (`\forall x \in T:\ P`, `P,\ Q \Rightarrow R`) are read too.
 - On ℕ: `\left\lfloor \frac{a}{b} \right\rfloor` is Lean's `a / b`, `a \mathbin{\dot-} b` is `a - b`. A plain fraction or minus is never ℕ's.
 - `\forall \varepsilon > 0` and `[a, b]` are over ℝ unless `\text{ in } T` is written.
 - Functions: `\left(n \in \mathbb{N} \mapsto …\right)`; types: `\forall \text{ type } G`.

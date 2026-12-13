@@ -23,9 +23,11 @@ to check (hover it). Definitions made in the same file are unfolded below the
 paper form and checked the same way.
 
 How to read a paper form:
-* a quantifier reaches to the end of the line; `∀ x ∈ ℝ ∃ y ∈ ℝ:` is a run;
-  `∀ ε > 0` and `[a, b]` are over ℝ unless another type is written;
-* `P, Q ⇒ R` means P and Q imply R (Lean's `P → Q → R`);
+* it is written in sentences: "for every x ∈ ℝ: …", "there is y ∈ ℝ such that …",
+  "if A and B, then C", "there are no p, q ∈ ℕ such that …";
+* "for every", "there is" and "then" reach to the end of the sentence;
+  "for every ε > 0" and `[a, b]` are over ℝ unless another type is written;
+* in "if A and B, then C", A and B are separate assumptions (Lean's `A → B → C`);
 * a statement inside another one gets brackets;
 * on ℕ, `⌊a/b⌋` is Lean's `a / b` and `a ∸ b` (dot minus) is Lean's `a - b`;
   a fraction and a plain minus are never ℕ's.
@@ -209,13 +211,16 @@ def quantRun (qs : Array Item) : String := Id.run do
   while i < qs.size do
     match qs[i]! with
     | .q all v dom sep bound =>
-      let sym := if all then "\\forall " else "\\exists "
+      -- in words, as a mathematician writes it: "for every x ∈ ℝ", "there is δ > 0"
+      let word (many : Bool) : String :=
+        if all then (if many then "\\text{for all } " else "\\text{for every } ")
+        else (if many then "\\text{there are } " else "\\text{there is } ")
       if dom == "TYPE" then
-        parts := parts.push (sym ++ "\\text{ type } " ++ v)
+        parts := parts.push ((if all then "\\text{for every type } " else "\\text{there is a type } ") ++ v)
         i := i + 1
       else match bound with
       | some b =>
-        parts := parts.push (sym ++ b)
+        parts := parts.push (word false ++ b)
         i := i + 1
       | none =>
         let mut vs := #[v]
@@ -228,7 +233,7 @@ def quantRun (qs : Array Item) : String := Id.run do
               j := j + 1
             else break
           | _ => break
-        parts := parts.push (sym ++ ", ".intercalate vs.toList ++ " " ++ sep ++ dom)
+        parts := parts.push (word (vs.size > 1) ++ ", ".intercalate vs.toList ++ " " ++ sep ++ dom)
         i := j
     | _ => i := i + 1
   return "\\ ".intercalate parts.toList
@@ -247,14 +252,18 @@ partial def fmtItems (items : Array Item) (i : Nat) (body : R) : String :=
       -- after a ∃, an arrow is where readers go wrong: bracket it (∃ y: (A ⇒ B))
       let restCompound := (j < items.size) || (binaryLogic body && body.p < 30)
       let rest := if run.any Item.isEx && restCompound then "\\bigl(" ++ rest ++ "\\bigr)" else rest
-      quantRun run ++ ":\\ " ++ rest
+      -- "for every x ∈ ℝ: …", "there is y ∈ ℝ such that …"
+      let close := if run.back!.isEx then "\\text{ such that } " else ":\\ "
+      quantRun run ++ close ++ rest
     else
       let j := runEnd items i false
+      -- an assumption that is itself an "and" is bracketed (see walk), so a plain
+      -- "and" here separates assumptions: "if A and B, then C" is A → B → C
       let hs := (items.extract i j).map Item.hypStr
       let rest :=
         if j == items.size then (if binaryLogic body then paren body else body.s)
         else fmtItems items j body
-      ",\\ ".intercalate hs.toList ++ " \\Rightarrow " ++ rest
+      "\\text{if } " ++ "\\text{ and }".intercalate hs.toList ++ "\\text{, then } " ++ rest
   else body.s
 
 def finishItems (items : Array Item) (body : R) : R :=
@@ -405,6 +414,11 @@ partial def renderConst (c : Name) (e : Expr) (args : Array Expr) : M R := do
   | ``False, 0 => return atom "\\text{false}"
   | ``Not, 1 =>
     let r ← render xs[0]!
+    -- ¬ ∃ x, P: "there is no x such that P" (the no takes in everything after it)
+    for (a, b) in [("\\text{there is } ", "\\text{there is no } "),
+                   ("\\text{there are } ", "\\text{there are no } ")] do
+      if xs[0]!.consumeMData.isAppOfArity ``Exists 2 && r.s.startsWith a then
+        return { s := b ++ (r.s.drop a.length).toString, p := 1, logic := true }
     let s := if r.p ≥ 100 || (r.logic && r.p == 40) then r.s
       else "\\bigl(" ++ r.s ++ "\\bigr)"
     return { s := "\\neg " ++ s, p := 40, logic := true }
@@ -597,7 +611,13 @@ Separate code from the printer above. It reads the LaTeX one symbol at a time by
 the fixed table below and writes Lean source; it never guesses: anything outside
 its grammar is an error, and the paper form is then reported as not verified.
 
-  \forall x, y \in T: P      ∀ x : T, ∀ y : T, P       (a quantifier reaches to the end)
+  \text{for every } x \in T:\ P              ∀ x : T, P   (reaches to the end; also \forall x \in T: P)
+  \text{for all } x, y \in T:\ P             ∀ x : T, ∀ y : T, P
+  \text{there is } x \in T\text{ such that } P   ∃ x : T, P   (also there are; \exists x \in T: P)
+  \text{there is no } x \in T\text{ such that } P   ¬ ∃ x : T, P   (also there are no)
+  \text{if } P_1\text{ and }P_2\text{, then } Q   ∀ (_ : P_1), ∀ (_ : P_2), Q   (each P_i bracketed if compound)
+  \text{for every type } G:\ P                ∀ G : Type _, P
+  (a sentence may start with a capital: For every, There is, If)
   \exists x \in T: P         ∃ x : T, P
   \forall \text{ type } G: P  ∀ G : Type _, P
   \forall x \in S: P  (S = [a,b] or {..})       ∀ x ∈ S, P        (∃ likewise)
@@ -673,6 +693,13 @@ def fixedToks : List (String × String) :=
    ("\\mathbin{\\dot-}", "DOTMINUS"), ("\\mathbin{\\mathrm{div}}", "IDIV"),
    ("\\{", "LBRACE"), ("\\}", "RBRACE")]
 
+/-- The words of the sentence forms (in `\\text{…}`). -/
+def quantWords : List (String × Bool) :=
+  [("for every ", true), ("for all ", true), ("there is ", false), ("there are ", false)]
+def sentenceWords : List String :=
+  quantWords.map (·.1) ++ ["for every type ", "there is a type ", "if ",
+    "there is no ", "there are no "]
+
 def groupToks : List (String × String) :=
   [("\\mathtt{", "TT"), ("\\texttt{", "RAW"), ("\\mathit{", "IT"), ("\\mathbb{", "BB"),
    ("\\mathrm{", "RM"), ("\\text{", "TEXT")]
@@ -687,7 +714,10 @@ partial def tokenize (cs : List Char) (acc : Array Tok := #[]) : Except String (
   for (p, k) in groupToks do
     if starts p then
       match bracedGroup (cs.drop p.length) with
-      | some (c, rest) => return ← tokenize rest (acc.push ⟨k, c⟩)
+      | some (c, rest) =>
+        -- "For every", "If", … at the start of a sentence: the same words
+        let c := if k == "TEXT" && sentenceWords.contains (c.decapitalize) then c.decapitalize else c
+        return ← tokenize rest (acc.push ⟨k, c⟩)
       | none => throw "a { without its }"
   for p in skipToks do
     if starts p then return ← tokenize (cs.drop p.length) acc
@@ -753,11 +783,31 @@ def rb := "}"
 mutual
 
 partial def stmt : P String := do
-  if (← atK "MACRO" "\\forall") || (← atK "MACRO" "\\exists") then
+  -- "there is no x such that P": ¬ (∃ x, P), the "no" taking in everything after it
+  if (← atK "TEXT" "there is no ") || (← atK "TEXT" "there are no ") then
+    let i ← get
+    let many := (← adv).val == "there are no "
+    let toks ← read
+    -- read it as "there is …" and negate the whole
+    let t' : Tok := ⟨"TEXT", if many then "there are " else "there is "⟩
+    let inner ← withReader (fun _ => toks.set! i t') (do set i; stmt)
+    return "(¬ (" ++ inner ++ "))"
+  if ← atQuant then
     let bs ← quantRun
-    expect "SYM" ":"
+    -- "…: P" or "… such that P"
+    if ← atK "TEXT" " such that " then discard adv else expect "SYM" ":"
     let body ← stmt
     return bs.foldr (fun b acc => b acc) body
+  -- "if A and B, then C": A → B → C (an "and" inside an assumption is bracketed)
+  if ← atK "TEXT" "if " then
+    discard adv
+    let mut hs := #[← unary]
+    while ← atK "TEXT" " and " do
+      discard adv
+      hs := hs.push (← unary)
+    expect "TEXT" ", then "
+    let concl ← stmt
+    return String.join (hs.toList.map fun h => "∀ (_ : " ++ h ++ "), ") ++ "(" ++ concl ++ ")"
   let mut hyps := #[← iff]
   while ← atK "HYPSEP" do
     discard adv
@@ -769,12 +819,25 @@ partial def stmt : P String := do
   if hyps.size > 1 then throw "a list of statements with no ⇒ after it"
   return hyps[0]!
 
+partial def atQuant : P Bool := do
+  let t ← peekAt
+  return (t.kind == "MACRO" && (t.val == "\\forall" || t.val == "\\exists")) ||
+    (t.kind == "TEXT" && (sentenceWords.contains t.val) &&
+      not (["if ", "there is no ", "there are no "].contains t.val))
+
 partial def quantRun : P (Array (String → String)) := do
   let mut bs : Array (String → String) := #[]
-  while (← atK "MACRO" "\\forall") || (← atK "MACRO" "\\exists") do
-    let all := (← adv).val == "\\forall"
+  while ← atQuant do
+    let t ← adv
+    -- "for every type G" / "there is a type G", or \forall \text{ type } G
+    if t.val == "for every type " || t.val == "there is a type " then
+      let v ← var
+      let q := if t.val == "for every type " then "∀" else "∃"
+      bs := bs.push fun b => q ++ " " ++ v ++ " : Type _, " ++ b
+      continue
+    let all := t.val == "\\forall" || (quantWords.lookup t.val).getD false
     let q := if all then "∀" else "∃"
-    if ← atK "TEXT" " type " then
+    if t.kind == "MACRO" && (← atK "TEXT" " type ") then
       discard adv
       let v ← var
       bs := bs.push fun b => q ++ " " ++ v ++ " : Type _, " ++ b
@@ -1244,10 +1307,10 @@ def readingNotes (type : Expr) : MetaM (Array String) :=
     let some vs := valueVars vars closed body | return #[]
     let names ← vs.mapM fun v => do pure (Print.varTeX (← v.getDecl).userName)
     let vtex := "$" ++ ", ".intercalate names.toList ++ "$"
-    return #["Possible values only. This says that when the conditions before $\\Rightarrow$ hold, " ++
+    return #["Possible values only. This says that when the conditions after “if” hold, " ++
       vtex ++ " can only be as stated. It does not say the stated values satisfy the conditions: " ++
       "that is a separate fact, and if nothing satisfies them the statement is true anyway. " ++
-      "Example: $\\sqrt{x} = -1 \\Rightarrow x = 1$ is true (squaring gives it), " ++
+      "Example: “if $\\sqrt{x} = -1$, then $x = 1$” is true (squaring gives it), " ++
       "yet $x = 1$ is not a solution, since $\\sqrt{1} = 1$. To say the values are exactly the " ++
       "solutions, a statement uses $\\iff$ or a set: $\\{x : \\ldots\\} = \\{\\ldots\\}$."]
 
@@ -1257,7 +1320,10 @@ def runOne (n : Name) (latexOverride : Option String := none)
   let ci ← getConstInfo n
   let print := toString (← PrettyPrinter.ppSignature n).fmt
   let (r, st) ← (Print.render ci.type).run {}
-  let paper := latexOverride.getD r.s
+  -- a sentence starts with a capital: "For every …", "If …", "There is …"
+  let cap (t : String) : String :=
+    if t.startsWith "\\text{" then "\\text{" ++ (t.drop 6).toString.capitalize else t
+  let paper := latexOverride.getD (cap r.s)
   -- unfold the definitions made in this file (they may name more of them)
   let mut st := st
   let mut defs := #[]

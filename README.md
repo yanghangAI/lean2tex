@@ -77,9 +77,12 @@ fraction, *or* printed as *and*, and so on. The file compiles only if the check 
 
 ### How to read a paper form
 
-- A quantifier reaches to the end of the line. *∀ x ∈ ℝ ∃ y ∈ ℝ:* is a run of them. *∀ ε > 0* and *[a, b]*
-  are over ℝ unless another type is written.
-- *P, Q ⇒ R* means P and Q together imply R (Lean's `P → Q → R`).
+- It is written in sentences, as a mathematician writes a statement: *for every x ∈ ℝ: …*,
+  *there is y ∈ ℝ such that …*, *if A and B, then C*, *there are no p, q ∈ ℕ such that …*.
+- *For every*, *there is* and *then* reach to the end of the sentence. *For every ε > 0* and
+  *[a, b]* are over ℝ unless another type is written.
+- In *if A and B, then C*, A and B are separate assumptions (Lean's `A → B → C`); an assumption
+  that is itself an "and" is bracketed.
 - A statement inside another one gets brackets, so nothing is left to guess.
 - On ℕ, ⌊a/b⌋ is Lean's `a / b`, and a ∸ b is Lean's `a - b`.
 
@@ -114,7 +117,7 @@ L2T=.lake/packages/lean2tex/scripts/lean2tex
 python3 $L2T File.lean                         # Lean → LaTeX, every theorem in the file
 python3 $L2T File.lean --name my_thm --format tex
 python3 $L2T --module Mathlib --name Nat.Prime.two_le
-python3 $L2T read '\forall x \in \mathbb{R}:\ 0 \le x \Rightarrow \sqrt{x}^{2} = x'
+python3 $L2T read '\text{For every } x \in \mathbb{R}:\ \text{if } 0 \le x\text{, then } \sqrt{x}^{2} = x'
                                                # LaTeX → Lean: ∀ (x : ℝ), 0 ≤ x → √x ^ 2 = x
 python3 $L2T check File.lean --name my_thm --latex '…'
                                                # does this LaTeX say exactly my_thm?
@@ -124,7 +127,7 @@ Each theorem comes back as
 
 ```json
 {"name": "sq_four", "lean": "sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2",
- "latex": "\\forall x \\in \\mathbb{R}:\\ \\bigl(0 \\le x \\Rightarrow x^{2} = 4\\bigr) \\iff x = 2",
+ "latex": "\\text{For every } x \\in \\mathbb{R}:\\ \\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2",
  "verified": true, "why_not_verified": null, "lean_read_back": "…", "definitions": [],
  "words_to_check": [], "hidden_conversions": [], "junk_values": [], "not_translated": [],
  "reading_notes": [], "comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$."}
@@ -145,7 +148,7 @@ The same JSON is available inside Lean: `#paper_json`, `#paper_check_json name "
 ```
 lake build
 lake env lean test/Practice.lean   # 20 theorems, all ✓
-lake env lean test/Planted.lean    # 18 planted mistakes, all refused (errors otherwise)
+lake env lean test/Planted.lean    # 24 planted mistakes, all refused (errors otherwise)
 python3 test/make_site_data.py     # the 17 example files through the command line, all verified
 ```
 

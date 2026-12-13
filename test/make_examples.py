@@ -72,11 +72,11 @@ for r in results:
             else f"<span class=bad>✗ not verified{html.escape(r['why'])}</span>")
     parts.append(f"<div class=thm><b>{html.escape(r['name'])}</b>" + orig
                  + (f"<div class=lean><span class=lbl>Lean</span><code>{html.escape(stmt)}</code></div>" if stmt else "")
-                 + f"<div class=paper><span class=lbl>LaTeX</span>$${r['paper']}$$ <span class=lmark>{mark}</span></div>"
+                 + f"<div class=paper><span class=lbl>LaTeX</span><span class=f>$\\displaystyle {r['paper']}$</span><div class=lmark>{mark}</div></div>"
                  + verdict)
     for status, form in r["defs"]:
         parts.append(f"<div>where (a definition in this file) — {html.escape(status)}</div>"
-                     f"<div class=paper>$${form}$$</div>")
+                     f"<div class=paper><span class=lbl></span><span class=f>$\\displaystyle {form}$</span></div>")
     if r["notes"]:
         parts.append("<ul>" + "".join(f"<li{' class=read' if k == 'how to read it' else ''}><i>{html.escape(k)}</i>: {inline(v)}</li>"
                                       for k, v in r["notes"]) + "</ul>")
@@ -110,11 +110,12 @@ page = f"""<!DOCTYPE html>
 body{{font:16px/1.5 system-ui,sans-serif;max-width:960px;margin:2em auto;padding:0 1em;color:#1d1d1f}}
 pre{{background:#f2f4f8;padding:.6em;overflow-x:auto;font-size:14px}}
 .thm{{border-left:3px solid #4a7;padding-left:1em;margin:1em 0}} .paper{{font-size:17px}}
-.orig{{margin:.5em 0 .2em}} .lmark{{font-size:14px;margin-left:.6em}}
+.orig{{margin:.5em 0 .2em}} .lmark{{font-size:14px}}
 details.verdict{{margin:.3em 0 .4em;font-size:15px}} details.verdict summary{{cursor:pointer;color:#1f5fa8}} .unchk{{color:#60646c;font-size:13px}}
 .lean{{margin:.5em 0 .2em}} .lean code{{display:inline-block;font-size:14px;padding:.3em .5em;white-space:pre-wrap}}
 .lbl{{display:inline-block;min-width:5.6em;font-size:12px;color:#60646c;text-transform:uppercase;letter-spacing:.04em}}
-.paper .lbl{{vertical-align:middle}} .paper .katex-display{{display:inline-block;margin:.4em 0}}
+.paper{{display:grid;grid-template-columns:5.6em 1fr;align-items:baseline}} .paper .f{{line-height:2}}
+.paper .lmark{{grid-column:2}}
 li.read{{background:#fff7e0;padding:.2em .4em;border-radius:4px;list-style:none;margin-left:-1.2em}}
 .ok{{color:#070}} .bad{{color:#c00}} code{{background:#f2f2f4;padding:0 .25em}}
 td{{border-bottom:1px solid #ddd;padding:.25em .6em;vertical-align:top}}
