@@ -207,6 +207,7 @@ def Item.hypStr : Item → String | .hyp s => s | _ => ""
 
 def quantRun (qs : Array Item) : String := Id.run do
   let mut parts : Array String := #[]
+  let mut exs : Array Bool := #[]  -- is each part a "there is"?
   let mut i := 0
   while i < qs.size do
     match qs[i]! with
@@ -217,10 +218,12 @@ def quantRun (qs : Array Item) : String := Id.run do
         else (if many then "\\text{there are } " else "\\text{there is } ")
       if dom == "TYPE" then
         parts := parts.push ((if all then "\\text{for every type } " else "\\text{there is a type } ") ++ v)
+        exs := exs.push (!all)
         i := i + 1
       else match bound with
       | some b =>
         parts := parts.push (word false ++ b)
+        exs := exs.push (!all)
         i := i + 1
       | none =>
         let mut vs := #[v]
@@ -234,9 +237,17 @@ def quantRun (qs : Array Item) : String := Id.run do
             else break
           | _ => break
         parts := parts.push (word (vs.size > 1) ++ ", ".intercalate vs.toList ++ " " ++ sep ++ dom)
+        exs := exs.push (!all)
         i := j
     | _ => i := i + 1
-  return "\\ ".intercalate parts.toList
+  -- "there is δ > 0 such that for every y …": every "there is" gets its "such that"
+  -- ("for every ε > 0 there is δ > 0" needs no word between)
+  let mut out := ""
+  for k in [0:parts.size] do
+    out := out ++ parts[k]!
+    if k + 1 < parts.size then
+      out := out ++ (if exs[k]! then "\\text{ such that } " else "\\ ")
+  return out
 
 def runEnd (items : Array Item) (i : Nat) (q : Bool) : Nat := Id.run do
   let mut j := i

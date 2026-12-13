@@ -148,7 +148,7 @@ The same JSON is available inside Lean: `#paper_json`, `#paper_check_json name "
 ```
 lake build
 lake env lean test/Practice.lean   # 20 theorems, all ✓
-lake env lean test/Planted.lean    # 24 planted mistakes, all refused (errors otherwise)
+lake env lean test/Planted.lean    # 25 planted mistakes, all refused (errors otherwise)
 python3 test/make_site_data.py     # the 17 example files through the command line, all verified
 ```
 

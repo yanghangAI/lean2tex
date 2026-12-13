@@ -483,7 +483,7 @@
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\ \\text{for every } y \\in [0, 1]:\\ \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)",
+"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ such that } \\text{for every } y \\in [0, 1]:\\ \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)",
 "lean": "unif (f : ℝ → ℝ) (hf : Continuous f) (ε : ℝ) :\n  ε > 0 → ∀ x ∈ Set.Icc 0 1, ∃ δ > 0, ∀ y ∈ Set.Icc 0 1, |x - y| < δ → |f x - f y| < ε",
 "lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (Continuous (f))), (∀ ε : ℝ, ε > (0) → ∀ x ∈ (Set.Icc (0) (1) : Set ℝ), ∃ δ : ℝ, δ > (0) ∧ ∀ y ∈ (Set.Icc (0) (1) : Set ℝ), (∀ (_ : (((abs ((Lean2Tex.Paper.sub (x) (y))))) < (δ))), ((((abs ((Lean2Tex.Paper.sub ((f (x))) ((f (y))))))) < (ε)))))",
 "name": "unif",
