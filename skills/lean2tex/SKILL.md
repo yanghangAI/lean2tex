@@ -65,7 +65,7 @@ own `latex` and edit it; that keeps it in the reader's grammar.
   `\bigl(…\bigr)`. The symbol forms (`\forall x \in T:\ P`, `P,\ Q \Rightarrow R`) are read too.
 - On ℕ: `\left\lfloor \frac{a}{b} \right\rfloor` is Lean's `a / b`, `a \mathbin{\dot-} b` is `a - b`. A plain fraction or minus is never ℕ's.
 - `\forall \varepsilon > 0` and `[a, b]` are over ℝ unless `\text{ in } T` is written.
-- Functions: `\left(n \in \mathbb{N} \mapsto …\right)`; types: `\forall \text{ type } G`.
+- Sequences (functions on ℕ): `\left(…\right)_{n \in \mathbb{N}}`; other functions: `\left(x \in \mathbb{R} \mapsto …\right)`; types: `\forall \text{ type } G`.
 - The full symbol table is in `Lean2Tex.lean`, section "The reader".
 
 ## Setup (once per project)

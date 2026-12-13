@@ -12,15 +12,19 @@ must decide whether it says the theorem they meant. For each theorem in a Lean f
    with Mathlib's own description (step 4); hidden number conversions (step 5); junk values
    (step 6); shapes readers over-read, and a quick probe in which Lean tries to prove the statement
    by itself or to show its conditions can never hold, a sign it is true for free (step 7).
-3. **A comparison with the theorem you meant** (step 7): edit the paper form into the theorem you
-   meant, and Lean says whether the two are the same, the same up to logic, or which one says more.
+3. **A comparison with the theorem you meant** (step 7, optional): give the theorem you meant as
+   LaTeX, and Lean says whether the two are the same, the same up to logic, or which one says more.
+   It is in Lean (`#paper_compare`) and the command-line tool, not on the web page: reading is enough
+   to judge, and nobody has to type anything.
 4. **What the proof rests on**, as `#print axioms` says (not part of the ✓).
 
 No AI is involved: every answer comes from Lean, and you do not have to trust the code that
 writes the maths.
 
-**Try it without installing anything:** <https://yanghangai.github.io/lean2tex/>. Paste your file;
-it runs in the free [Lean web editor](https://live.lean-lang.org) with lean2tex loaded.
+**Try it without installing anything:** <https://yanghangai.github.io/lean2tex/>. Pick an example,
+or paste your file: it runs in the free [Lean web editor](https://live.lean-lang.org) with lean2tex
+loaded. Each theorem gets its paper form and a checklist of the seven steps, coloured by who vouches
+for each line: Lean, you, or nobody (said for you, not checked).
 
 **For coding agents:** a command-line tool with JSON output: the same results, LaTeX → Lean, a
 check for LaTeX an agent writes, and the comparison. See [For coding agents](#for-coding-agents).
@@ -128,8 +132,13 @@ a bracket moved, ℕ division printed as a fraction, *or* printed as *and*, and 
 
 - It is written in sentences, as a mathematician writes a statement: *for every x ∈ ℝ: …*,
   *there is y ∈ ℝ such that …*, *if A and B, then C*, *there are no p, q ∈ ℕ such that …*.
-- *For every*, *there is* and *then* reach to the end of the sentence. *For every ε > 0* and
-  *[a, b]* are over ℝ unless another type is written.
+- *For every*, *there is* and *then* reach to the end of the sentence. Every variable's type is
+  written: *for every ε > 0 in ℝ*, *for every n ∈ ℕ*. Only *[a, b]* is read as a real interval.
+- A statement of the form "if x satisfies these conditions, then x is one of these values" is
+  written as the set inclusion it is, *{x ∈ ℝ : conditions} ⊆ {2, −1}*: every solution is among
+  the values, and not each value need be a solution. It does not read as an answer, and it looks
+  different from *= {2, −1}*. Lean proves the two forms are the same statement.
+- A function on ℕ is written as a sequence, *(1/n²)ₙ∈ℕ*; other functions as *x ∈ ℝ ↦ x²*.
 - In *if A and B, then C*, A and B are separate assumptions (Lean's `A → B → C`); an assumption
   that is itself an "and" is bracketed.
 - A statement inside another one gets brackets, so nothing is left to guess.

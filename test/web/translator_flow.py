@@ -52,8 +52,8 @@ with sync_playwright() as p:
         pg.fill("#paste", block)
         time.sleep(1)
         print("cards:", pg.evaluate("document.querySelectorAll('.card').length"),
-              "faithful:", pg.evaluate("document.querySelectorAll('.badge.faithful').length"),
-              "compare boxes:", pg.evaluate("document.querySelectorAll('.cmp').length"),
-              "typeset:", pg.evaluate("document.querySelectorAll('#out .math .katex').length"))
+              "checked by Lean:", pg.evaluate("document.querySelectorAll('.says:not(.bad)').length"),
+              "checklists:", pg.evaluate("document.querySelectorAll('.check').length"),
+              "typeset:", pg.evaluate("document.querySelectorAll('#results .math .katex').length"))
         pg.screenshot(path=f"{out}-page.png")
     b.close()

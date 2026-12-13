@@ -330,7 +330,11 @@ partial def render (e : Expr) : M R := do
   | .lam n t b _ =>
     let dom ← typeTeX t
     withLocalDeclD n t fun x => do
-      let r ← render (b.instantiate1 x)
+      let body := b.instantiate1 x
+      let r ← render body
+      -- a function on ℕ with values (not statements) is a sequence: (t)_{n ∈ ℕ}
+      if t.consumeMData.isConstOf ``Nat && !(← isProp body) then
+        return atom ("\\left(" ++ r.s ++ "\\right)_{" ++ varTeX n ++ " \\in " ++ dom ++ "}")
       return { s := varTeX n ++ " \\in " ++ dom ++ " \\mapsto " ++ r.s, p := 5 }
   | _ =>
     if e.isAppOfArity ``Exists 2 then return ← walk e #[]
@@ -381,7 +385,8 @@ partial def walk (e : Expr) (items : Array Item) : M R := do
     else
       return finishItems items (← render e)
 
-/-- `ε > 0` as a bound; over another type than ℝ it says which (`n > 0 in ℕ`).
+/-- `ε > 0` as a bound, with its type always written (`ε > 0 in ℝ`, `n > 0 in ℕ`): no reader
+should have to know that an unmarked variable is real.
 A set bound `x ∈ S` only when the reader can tell x's type from S. -/
 partial def boundStr (rel ty : Expr) (dom : String) : M (Option String) := do
   let r ← render rel
@@ -392,7 +397,6 @@ partial def boundStr (rel ty : Expr) (dom : String) : M (Option String) := do
     if (s.isAppOf ``Set.Icc && isConstType ty ``Real) || s.isAppOf ``Set.ofPred then
       return some r.s
     return none
-  if isConstType ty ``Real then return some r.s
   return some (r.s ++ "\\text{ in }" ++ dom)
 
 partial def renderArgs (xs : Array Expr) : M String := do
@@ -458,7 +462,8 @@ partial def renderConst (c : Name) (e : Expr) (args : Array Expr) : M R := do
   | ``Eq, 2 => rel "="
   | ``Ne, 2 => rel "\\neq"
   | ``LT.lt, 2 => rel "<"
-  | ``LE.le, 2 => rel "\\le"
+  -- on sets, Mathlib's `⊆` is its `≤`: write it as the paper does
+  | ``LE.le, 2 => rel (if (args.getD 0 default).isAppOf ``Set then "\\subseteq" else "\\le")
   | ``GT.gt, 2 => rel ">"
   | ``GE.ge, 2 => rel "\\ge"
   | ``Dvd.dvd, 2 => rel "\\mid"
@@ -636,7 +641,7 @@ its grammar is an error, and the paper form is then reported as not verified.
   \exists x \in T: P         ∃ x : T, P
   \forall \text{ type } G: P  ∀ G : Type _, P
   \forall x \in S: P  (S = [a,b] or {..})       ∀ x ∈ S, P        (∃ likewise)
-  \forall x > c: P   (also <, \ge, \le, \neq)   ∀ x : ℝ, x > c → P   (∃: x > c ∧ P)
+  \forall x > c: P   (also <, \ge, \le, \neq)   ∀ x : ℝ, x > c → P   (∃: x > c ∧ P; read only, never printed)
   \forall x > c \text{ in } T: P                ∀ x : T, x > c → P
   f \colon A \to B           f : A → B
   P_1,\ P_2 \Rightarrow Q    ∀ (_ : P_1), ∀ (_ : P_2), Q   (P_1 and P_2 imply Q)
@@ -657,6 +662,7 @@ its grammar is an error, and the paper form is then reported as not verified.
   \{x \in T : P\}, \{a, b\}  {x : T | P}, {a, b}
   [a, b]                     (Set.Icc a b : Set ℝ)
   x \in T \mapsto t          fun x : T => t
+  \left(t\right)_{n \in T}    fun n : T => t        (a sequence; printed for T = ℕ)
   \mathbb{N,Z,Q,R,C}, \mathrm{Prop}, A \to B        the types
   \mathtt{Nat{.}Prime}(a, b)  Nat.Prime a b   (a Lean name, kept as it is)
   \texttt{…}                 the Lean text inside, as it is
@@ -1076,6 +1082,14 @@ partial def primary : P String := do
     set save
     let x ← term
     expect "RP"
+    -- a sequence: (t)_{n \in T}
+    if (← atK "SYM" "_") && (← atK "SYM" "{" 1) then
+      discard adv; discard adv
+      let v ← var
+      expect "MACRO" "\\in"
+      let ty ← type_
+      expect "SYM" "}"
+      return "(fun " ++ v ++ " : " ++ ty ++ " => " ++ x ++ ")"
     return "(" ++ x ++ ")"
   if t.kind == "LFLOOR" then
     discard adv
@@ -1306,9 +1320,18 @@ def tryTactic (goal : Expr) (tac : String) (budget : Nat := 4000) : TermElabM Bo
     | throwError "lean2tex: bad tactic {tac}"   -- a bug in lean2tex, not in your file
   let saved ← saveState
   let msgs := (← getThe Core.State).messages
+  let trees ← getInfoTrees
   modifyThe Core.State fun st => { st with messages := {} }
+  -- no linting of lean2tex's own trial tactics, and nothing of them left in the file's info
+  let o0 ← getOptions
+  let o1 := o0.setBool `linter.all false
+  let o2 := o1.setBool `linter.unusedSimpArgs false
+  let o3 := o2.setBool `linter.unnecessarySeqFocus false
+  let opts := o3.setBool `linter.unusedTactic false
+  let hb := budget * 1000
   let ok ← tryCatchRuntimeEx
-    (withTheReader Core.Context (fun c => { c with maxHeartbeats := budget * 1000 }) <|
+    (withOptions (fun _ => opts) <|
+      withTheReader Core.Context (fun c => { c with maxHeartbeats := hb }) <|
       withCurrHeartbeats do
         let m ← mkFreshExprMVar goal
         let rest ← withoutErrToSorry <| Tactic.run m.mvarId! (Tactic.evalTactic stx)
@@ -1318,6 +1341,7 @@ def tryTactic (goal : Expr) (tac : String) (budget : Nat := 4000) : TermElabM Bo
     (fun _ => pure false)
   saved.restore
   modifyThe Core.State fun st => { st with messages := msgs }
+  modifyInfoState fun st => { st with trees := trees }
   return ok
 
 /-- The first tactic of `tacs` that closes `goal`, if any. -/
@@ -1417,12 +1441,68 @@ def readingNotes (type : Expr) : MetaM (Array String) :=
       "yet $x = 1$ is not a solution, since $\\sqrt{1} = 1$. To say the values are exactly the " ++
       "solutions, a statement uses $\\iff$ or a set: $\\{x : \\ldots\\} = \\{\\ldots\\}$."]
 
+/-! ## Statements of the form "if x satisfies these conditions, then x is one of these values"
+
+`∀ x, h₁ → … → hₖ → x = c₁ ∨ … ∨ x = cₘ` reads, as a sentence, like an answer: "the solutions are
+c₁, …, cₘ". It says less: only that every solution is among them. So lean2tex writes it as the set
+inclusion it is, `{x : h₁ and … and hₖ} ⊆ {c₁, …, cₘ}`, which a reader does not over-read, and which
+looks different from `= {c₁, …, cₘ}`. Lean proves the two forms are the same statement (by unfolding
+the set notation, and `and_imp`). -/
+
+partial def eqValues (x : Expr) (closed : Expr → Bool) (e : Expr) : Option (Array Expr) :=
+  if e.isAppOfArity ``Or 2 then do
+    let a ← eqValues x closed e.appFn!.appArg!
+    let b ← eqValues x closed e.appArg!
+    pure (a ++ b)
+  else if e.isAppOfArity ``Eq 3 && e.appFn!.appArg! == x && closed e.appArg! then
+    some #[e.appArg!]
+  else none
+
+/-- The solution-set form of a statement, when it has that shape. -/
+def solutionSet? (t : Expr) : MetaM (Option Expr) :=
+  forallTelescope t fun xs body => do
+    if xs.size < 2 then return none
+    let x := xs[0]!
+    if ← isProp (← inferType x) then return none
+    let hs := xs.extract 1 xs.size
+    let isH (f : FVarId) : Bool := hs.any (·.fvarId! == f)
+    let mut hts := #[]
+    for h in hs do
+      let ht ← inferType h
+      if !(← isProp ht) || ht.hasAnyFVar isH then return none
+      hts := hts.push ht
+    if body.hasAnyFVar isH then return none
+    let closed (e : Expr) : Bool := !e.hasAnyFVar (fun f => xs.any (·.fvarId! == f))
+    let some cs := eqValues x closed body | return none
+    let T ← inferType x
+    let conj := hts.pop.foldr (fun a b => mkAnd a b) hts.back!
+    let A ← mkAppM ``Set.ofPred #[← mkLambdaFVars #[x] conj]
+    let ST ← mkAppM ``Set #[T]
+    let mut B ← mkAppOptM ``Singleton.singleton #[T, ST, none, cs.back!]
+    for c in cs.pop.reverse do
+      B ← mkAppOptM ``Insert.insert #[T, ST, none, c, B]
+    -- Mathlib's `⊆` on sets is its `≤` (`Set.instLE`)
+    let _ := ST
+    return some (← mkAppM ``LE.le #[A, B])
+
+/-- Rewrites that change notation only (the set-builder and set-literal membership, a curried
+"if A, then if B" against "if A and B", and lean2tex's paper operations). -/
+def notationTactic : String :=
+  "(simp only [Set.le_eq_subset, Set.subset_def, Set.mem_setOf_eq, Set.mem_singleton_iff, Set.mem_insert_iff, " ++
+  "and_imp, Lean2Tex.Paper.sub, Lean2Tex.Paper.nsub, Lean2Tex.Paper.div, Lean2Tex.Paper.ndiv, " ++
+  "Lean2Tex.Paper.idiv]) <;> exact Iff.rfl"
+
+def solutionSetNote : String :=
+  "Read ⊆ as written: every solution of the conditions is among the values on the right. " ++
+  "It does not say each value is a solution: “=” would say that too."
+
 /-- Print, read back, check: one theorem. -/
 def runOne (n : Name) (latexOverride : Option String := none)
     (defBodyOverride : Option String := none) : TermElabM Result := do
   let ci ← getConstInfo n
   let print := toString (← PrettyPrinter.ppSignature n).fmt
-  let (r, st) ← (Print.render ci.type).run {}
+  let solSet ← if latexOverride.isSome then pure none else solutionSet? ci.type
+  let (r, st) ← (Print.render (solSet.getD ci.type)).run {}
   -- a sentence starts with a capital: "For every …", "If …", "There is …"
   let cap (t : String) : String :=
     if t.startsWith "\\text{" then "\\text{" ++ (t.drop 6).toString.capitalize else t
@@ -1440,7 +1520,15 @@ def runOne (n : Name) (latexOverride : Option String := none)
   let orig ← inferType (← mkConstWithFreshMVarLevels n)
   let (readback, why) ← match Read.readStatement paper with
     | .error e => pure (none, some ("the reader could not read it: " ++ e))
-    | .ok src => do pure (some src, ← checkSame orig src)
+    | .ok src => do
+      let w ← checkSame orig src
+      if w.isNone then pure (some src, w) else
+      -- the same statement up to notation only (e.g. the solution-set form)
+      let ok ← tryCatchRuntimeEx (do
+          let rb ← elabSource src
+          tryTactic (mkIff (← instantiateMVars orig) rb) notationTactic)
+        (fun _ => pure false)
+      pure (some src, if ok then none else w)
   let mut dres := #[]
   for (d, j) in defs do
     let some (vs, tys, body, isP, lhsTeX) := j | continue
@@ -1460,7 +1548,7 @@ def runOne (n : Name) (latexOverride : Option String := none)
     match rd with
     | .error e => dres := dres.push (form, none, some ("the reader could not read it: " ++ e), doc)
     | .ok src => dres := dres.push (form, some src, ← checkRfl src, doc)
-  let reading ← readingNotes ci.type
+  let reading ← if solSet.isSome then pure #[solutionSetNote] else readingNotes ci.type
   let comment := (← findDocString? (← getEnv) n).map (·.trimAscii.toString)
   let axioms ← collectAxioms n
   let mut names := #[]

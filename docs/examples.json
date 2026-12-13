@@ -99,13 +99,13 @@
 },
 {
 "comment": "The series $\\sum_{n \\ge 1} 1/n^2$ converges.",
-"compare_line": "#paper_compare conv r#\"\\mathtt{Summable}(\\left(n \\in \\mathbb{N} \\mapsto \\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right))\"#",
+"compare_line": "#paper_compare conv r#\"\\mathtt{Summable}(\\left(\\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right)_{n \\in \\mathbb{N}})\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
 "Division on ℕ: $\\lfloor a/b \\rfloor$ is Lean's `a / b` on ℕ: it rounds down ($1/2 = 0$), and $a/0 = 0$."
 ],
-"latex": "\\mathtt{Summable}(\\left(n \\in \\mathbb{N} \\mapsto \\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right))",
+"latex": "\\mathtt{Summable}(\\left(\\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right)_{n \\in \\mathbb{N}})",
 "lean": "conv : Summable fun n => 1 / n ^ 2",
 "lean_read_back": "(Summable ((fun n : ℕ => (Lean2Tex.Paper.ndiv (1) (((n) ^ (2)))))))",
 "name": "conv",
@@ -354,11 +354,11 @@
 "theorems": [
 {
 "comment": "For a real number $x$: if $x \\le \\varepsilon$ for every $\\varepsilon > 0$, then $x \\le 0$.",
-"compare_line": "#paper_compare le_zero r#\"\\text{For every } x \\in \\mathbb{R}\\ \\text{for every } \\varepsilon > 0:\\ \\text{if } x \\le \\varepsilon\\text{, then } x \\le 0\"#",
+"compare_line": "#paper_compare le_zero r#\"\\text{For every } x \\in \\mathbb{R}\\ \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}:\\ \\text{if } x \\le \\varepsilon\\text{, then } x \\le 0\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } x \\in \\mathbb{R}\\ \\text{for every } \\varepsilon > 0:\\ \\text{if } x \\le \\varepsilon\\text{, then } x \\le 0",
+"latex": "\\text{For every } x \\in \\mathbb{R}\\ \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}:\\ \\text{if } x \\le \\varepsilon\\text{, then } x \\le 0",
 "lean": "le_zero (x ε : ℝ) : ε > 0 → x ≤ ε → x ≤ 0",
 "lean_read_back": "∀ x : ℝ, ∀ ε : ℝ, ε > (0) → ∀ (_ : ((x) ≤ (ε))), (((x) ≤ (0)))",
 "name": "le_zero",
@@ -553,13 +553,13 @@
 "theorems": [
 {
 "comment": "The series $\\sum_{n \\ge 1} 1/n^2$ converges.",
-"compare_line": "#paper_compare conv r#\"\\mathtt{Summable}(\\left(n \\in \\mathbb{N} \\mapsto \\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right))\"#",
+"compare_line": "#paper_compare conv r#\"\\mathtt{Summable}(\\left(\\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right)_{n \\in \\mathbb{N}})\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
 "Division on ℕ: $\\lfloor a/b \\rfloor$ is Lean's `a / b` on ℕ: it rounds down ($1/2 = 0$), and $a/0 = 0$."
 ],
-"latex": "\\mathtt{Summable}(\\left(n \\in \\mathbb{N} \\mapsto \\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right))",
+"latex": "\\mathtt{Summable}(\\left(\\left\\lfloor \\frac{1}{n^{2}} \\right\\rfloor\\right)_{n \\in \\mathbb{N}})",
 "lean": "conv : Summable fun n => 1 / n ^ 2",
 "lean_read_back": "(Summable ((fun n : ℕ => (Lean2Tex.Paper.ndiv (1) (((n) ^ (2)))))))",
 "name": "conv",
@@ -688,13 +688,13 @@
 },
 {
 "comment": "Find all $n > 0$ with $n + 1 \\mid n^2 + 1$. Answer: $n = 1$.",
-"compare_line": "#paper_compare B r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 0 < n\\text{ and }n + 1 \\mid n^{2} + 1\\text{, then } n = 1\"#",
+"compare_line": "#paper_compare B r#\"\\{n \\in \\mathbb{N} : 0 < n\\text{ and }n + 1 \\mid n^{2} + 1\\} \\subseteq \\{1\\}\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 0 < n\\text{ and }n + 1 \\mid n^{2} + 1\\text{, then } n = 1",
+"latex": "\\{n \\in \\mathbb{N} : 0 < n\\text{ and }n + 1 \\mid n^{2} + 1\\} \\subseteq \\{1\\}",
 "lean": "B (n : ℕ) : 0 < n → n + 1 ∣ n ^ 2 + 1 → n = 1",
-"lean_read_back": "∀ n : ℕ, ∀ (_ : ((0) < (n))), ∀ (_ : (((n + 1)) ∣ ((((n) ^ (2)) + 1)))), (((n) = (1)))",
+"lean_read_back": "(({n : ℕ | ((((0) < (n))) ∧ ((((n + 1)) ∣ ((((n) ^ (2)) + 1)))))}) ⊆ ({(1)}))",
 "name": "B",
 "names": [],
 "not_translated": [],
@@ -714,7 +714,7 @@
 "uses_sorry": true
 },
 "reading_notes": [
-"Possible values only. This says that when the conditions after “if” hold, $n$ can only be as stated. It does not say the stated values satisfy the conditions: that is a separate fact, and if nothing satisfies them the statement is true anyway. Example: “if $\\sqrt{x} = -1$, then $x = 1$” is true (squaring gives it), yet $x = 1$ is not a solution, since $\\sqrt{1} = 1$. To say the values are exactly the solutions, a statement uses $\\iff$ or a set: $\\{x : \\ldots\\} = \\{\\ldots\\}$."
+"Read ⊆ as written: every solution of the conditions is among the values on the right. It does not say each value is a solution: “=” would say that too."
 ],
 "verified": true,
 "why_not_verified": null,
@@ -854,11 +854,11 @@
 "theorems": [
 {
 "comment": "Every continuous function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ is uniformly continuous on $[0, 1]$.",
-"compare_line": "#paper_compare unif r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ such that } \\text{for every } y \\in [0, 1]:\\ \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)\"#",
+"compare_line": "#paper_compare unif r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ in }\\mathbb{R}\\text{ such that } \\text{for every } y \\in [0, 1]:\\ \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ such that } \\text{for every } y \\in [0, 1]:\\ \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)",
+"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ in }\\mathbb{R}\\text{ such that } \\text{for every } y \\in [0, 1]:\\ \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)",
 "lean": "unif (f : ℝ → ℝ) (hf : Continuous f) (ε : ℝ) :\n  ε > 0 → ∀ x ∈ Set.Icc 0 1, ∃ δ > 0, ∀ y ∈ Set.Icc 0 1, |x - y| < δ → |f x - f y| < ε",
 "lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (Continuous (f))), (∀ ε : ℝ, ε > (0) → ∀ x ∈ (Set.Icc (0) (1) : Set ℝ), ∃ δ : ℝ, δ > (0) ∧ ∀ y ∈ (Set.Icc (0) (1) : Set ℝ), (∀ (_ : (((abs ((Lean2Tex.Paper.sub (x) (y))))) < (δ))), ((((abs ((Lean2Tex.Paper.sub ((f (x))) ((f (y))))))) < (ε)))))",
 "name": "unif",
