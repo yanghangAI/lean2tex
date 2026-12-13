@@ -85,14 +85,9 @@
   .check .readit { margin: 0 0 .5em; padding: 0; list-style: none; }
   .check .readit li { background: #fff; border: 1px solid #e9cf8a; border-radius: 8px; padding: .5em .7em; margin: .3em 0; font-size: .95em; }
   .check .readit li b { color: #5c3d00; }
-  details.row { border-top: 1px solid #ecd9a3; }
-  details.row:last-of-type { border-bottom: 1px solid #ecd9a3; }
-  details.row > summary { list-style: none; cursor: pointer; display: flex; gap: .6em; align-items: baseline; padding: .45em .1em; font-size: .97em; }
-  details.row > summary::-webkit-details-marker { display: none; }
-  details.row > summary::after { content: "▸"; margin-left: auto; color: var(--muted); font-size: .85em; }
-  details.row[open] > summary::after { content: "▾"; }
-  details.row.static > summary { cursor: default; }
-  details.row.static > summary::after { content: ""; }
+  .row { border-top: 1px solid #ecd9a3; }
+  .row:last-child { border-bottom: 1px solid #ecd9a3; }
+  .row > .head { display: flex; gap: .6em; align-items: baseline; padding: .45em .1em; font-size: .97em; }
   .tag { flex: none; font-size: .74em; font-weight: 600; padding: .05em .5em; border-radius: 999px; min-width: 6.2em; text-align: center; }
   .tag.lean { color: var(--lean); background: var(--leanbg); }
   .tag.you { color: #fff; background: #b8860b; }
@@ -117,7 +112,7 @@
   .proof { margin-top: .6em; font-size: .86em; color: var(--said); }
   .proof b { color: #3a3d42; }
   @media (max-width: 600px) {
-    details.row > summary { flex-wrap: wrap; gap: .2em .5em; }
+    .row > .head { flex-wrap: wrap; gap: .2em .5em; }
     .row .gist { flex-basis: 100%; }
   }
 
@@ -225,14 +220,12 @@ const flagged = t => !t.verified || found(t) || (t.not_translated || []).length 
 const ul = (xs, cls = "") => "<ul>" + xs.map(x => "<li" + (cls ? ' class="' + cls + '"' : "") + ">" + x + "</li>").join("") + "</ul>";
 const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
-// one row of the checklist; a row with nothing to open does not open
-function row(cls, tagText, step, gist, items, open) {
-  const d = document.createElement("details");
-  d.className = "row" + (items ? "" : " static");
-  if (open && items) d.open = true;
-  d.innerHTML = '<summary><span class="tag ' + cls + '">' + tagText + '</span><span class="st">' + step +
-    '</span><span class="gist">' + gist + "</span></summary>" + (items || "");
-  if (!items) d.querySelector("summary").addEventListener("click", e => e.preventDefault());
+// one row of the checklist: what you need to check is always shown, never folded
+function row(cls, tagText, step, gist, items) {
+  const d = document.createElement("div");
+  d.className = "row";
+  d.innerHTML = '<div class="head"><span class="tag ' + cls + '">' + tagText + '</span><span class="st">' + step +
+    '</span><span class="gist">' + gist + "</span></div>" + (items || "");
   return d;
 }
 
@@ -253,16 +246,20 @@ function checklist(t) {
     (n.lean_definition ? '<div class="def">Its Lean definition: <code>' + esc(n.lean_definition) + "</code></div>"
       : '<div class="def desc">Its full definition is on its Mathlib page (↗).</div>'));
   c.appendChild(names.length
-    ? row("you", "yours", "Step 4 · the words", "what " + (names.length === 1 ? "the kept Lean name means" : "the " + names.length + " kept Lean names mean") + ": open each one", ul(names, "said"), true)
+    ? row("you", "yours", "Step 4 · the words", "what " + (names.length === 1 ? "the kept Lean name means" : "the " + names.length + " kept Lean names mean") + ": read each one", ul(names, "said"), true)
     : row("none", "nothing here", "Step 4 · the words", "no Lean names kept", "", false));
   // step 5: the types
   const casts = t.hidden_conversions || [], numt = t.number_types || [];
   const inT = numt.map(x => (x.match(/^In \$([^$]+)\$/) || [])[1]).filter(Boolean);
   const typesGist = inT.length ? "the numbers are in " + inT.map(x => tex(x, false)).join(", ") : "no numbers";
-  c.appendChild(numt.length || casts.length
-    ? row("you", "yours", "Step 5 · the types", typesGist + (casts.length ? "; " + plural(casts.length, "hidden conversion") : "") + ": the type you meant?",
-        ul(numt.map(note).concat(casts.map(x => "Conversion: " + note(x)))), true)
-    : row("none", "no numbers", "Step 5 · the types", "no numbers in the symbols written out", "", false));
+  // yours only where the type can surprise: whole numbers (ℕ, ℤ) or a hidden conversion; else shown as information
+  const surprising = casts.length > 0 || inT.some(x => x === "\\mathbb{N}" || x === "\\mathbb{Z}");
+  const typeItems = ul(numt.map(note).concat(casts.map(x => "Conversion: " + note(x))));
+  c.appendChild(!(numt.length || casts.length)
+    ? row("none", "no numbers", "Step 5 · the types", "no numbers in the symbols written out", "")
+    : surprising
+    ? row("you", "yours", "Step 5 · the types", typesGist + (casts.length ? "; " + plural(casts.length, "hidden conversion") : "") + ": the type you meant?", typeItems)
+    : row("none", "shown", "Step 5 · the types", typesGist, typeItems));
   // step 6: junk values
   const junk = t.junk_values || [];
   c.appendChild(junk.length
