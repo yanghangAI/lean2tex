@@ -24,9 +24,10 @@ to check (hover it). Definitions made in the same file are unfolded below the
 paper form and checked the same way.
 
 How to read a paper form:
-* it is written in sentences: "for every x ∈ ℝ: …", "there is y ∈ ℝ such that …",
+* it is written in sentences: "for every x ∈ ℝ we have …", "there is y ∈ ℝ such that …",
   "if A and B, then C", "there are no p, q ∈ ℕ such that …";
-* "for every", "there is" and "then" reach to the end of the sentence;
+* "for every", "there is" and "then" reach to the end of the sentence; an "if … then"
+  or a "⟺" after "for every … we have" or "there is … such that" is in brackets, to show it;
   "for every ε > 0" and `[a, b]` are over ℝ unless another type is written;
 * in "if A and B, then C", A and B are separate assumptions (Lean's `A → B → C`);
 * a statement inside another one gets brackets;
@@ -265,11 +266,13 @@ partial def fmtItems (items : Array Item) (i : Nat) (body : R) : String :=
       let j := runEnd items i true
       let run := items.extract i j
       let rest := fmtItems items j body
-      -- after a ∃, an arrow is where readers go wrong: bracket it (∃ y: (A ⇒ B))
+      -- an if-then (or a ⟺) after a quantifier is where readers go wrong: they
+      -- read "for every ε > 0: if x ≤ ε, then x ≤ 0" as "if x ≤ ε for every ε > 0, then
+      -- x ≤ 0". So bracket it, after ∀ and ∃ alike: "for every ε > 0 we have (if x ≤ ε, then x ≤ 0)"
       let restCompound := (j < items.size) || (binaryLogic body && body.p < 30)
-      let rest := if run.any Item.isEx && restCompound then "\\bigl(" ++ rest ++ "\\bigr)" else rest
-      -- "for every x ∈ ℝ: …", "there is y ∈ ℝ such that …"
-      let close := if run.back!.isEx then "\\text{ such that } " else ":\\ "
+      let rest := if restCompound then "\\bigl(" ++ rest ++ "\\bigr)" else rest
+      -- "for every x ∈ ℝ we have …", "there is y ∈ ℝ such that …"
+      let close := if run.back!.isEx then "\\text{ such that } " else "\\text{ we have } "
       quantRun run ++ close ++ rest
     else
       let j := runEnd items i false
@@ -656,12 +659,13 @@ Separate code from the printer above. It reads the LaTeX one symbol at a time by
 the fixed table below and writes Lean source; it never guesses: anything outside
 its grammar is an error, and the paper form is then reported as not verified.
 
-  \text{for every } x \in T:\ P              ∀ x : T, P   (reaches to the end; also \forall x \in T: P)
-  \text{for all } x, y \in T:\ P             ∀ x : T, ∀ y : T, P
+  \text{for every } x \in T\text{ we have } P   ∀ x : T, P   (reaches to the end; also \text{for every } x \in T:\ P
+                                             and \forall x \in T: P)
+  \text{for all } x, y \in T\text{ we have } P   ∀ x : T, ∀ y : T, P
   \text{there is } x \in T\text{ such that } P   ∃ x : T, P   (also there are; \exists x \in T: P)
   \text{there is no } x \in T\text{ such that } P   ¬ ∃ x : T, P   (also there are no)
   \text{if } P_1\text{ and }P_2\text{, then } Q   ∀ (_ : P_1), ∀ (_ : P_2), Q   (each P_i bracketed if compound)
-  \text{for every type } G:\ P                ∀ G : Type _, P
+  \text{for every type } G\text{ we have } P   ∀ G : Type _, P
   (a sentence may start with a capital: For every, There is, If)
   \exists x \in T: P         ∃ x : T, P
   \forall \text{ type } G: P  ∀ G : Type _, P
@@ -840,8 +844,8 @@ partial def stmt : P String := do
     return "(¬ (" ++ inner ++ "))"
   if ← atQuant then
     let bs ← quantRun
-    -- "…: P" or "… such that P"
-    if ← atK "TEXT" " such that " then discard adv else expect "SYM" ":"
+    -- "… we have P", "… such that P", or "…: P"
+    if (← atK "TEXT" " such that ") || (← atK "TEXT" " we have ") then discard adv else expect "SYM" ":"
     let body ← stmt
     return bs.foldr (fun b acc => b acc) body
   -- "if A and B, then C": A → B → C (an "and" inside an assumption is bracketed)

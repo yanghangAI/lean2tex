@@ -69,13 +69,13 @@
 },
 {
 "comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$.",
-"compare_line": "#paper_compare sq_four r#\"\\text{For every } x \\in \\mathbb{R}:\\ \\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2\"#",
+"compare_line": "#paper_compare sq_four r#\"\\text{For every } x \\in \\mathbb{R}\\text{ we have } \\bigl(\\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } x \\in \\mathbb{R}:\\ \\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2",
+"latex": "\\text{For every } x \\in \\mathbb{R}\\text{ we have } \\bigl(\\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2\\bigr)",
 "lean": "sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2",
-"lean_read_back": "∀ x : ℝ, (((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2))))",
+"lean_read_back": "∀ x : ℝ, ((((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2)))))",
 "name": "sq_four",
 "names": [],
 "not_declared": [],
@@ -170,13 +170,13 @@
 "theorems": [
 {
 "comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$.",
-"compare_line": "#paper_compare sq_four r#\"\\text{For every } x \\in \\mathbb{R}:\\ \\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2\"#",
+"compare_line": "#paper_compare sq_four r#\"\\text{For every } x \\in \\mathbb{R}\\text{ we have } \\bigl(\\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } x \\in \\mathbb{R}:\\ \\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2",
+"latex": "\\text{For every } x \\in \\mathbb{R}\\text{ we have } \\bigl(\\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2\\bigr)",
 "lean": "sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2",
-"lean_read_back": "∀ x : ℝ, (((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2))))",
+"lean_read_back": "∀ x : ℝ, ((((∀ (_ : ((0) ≤ (x))), (((((x) ^ (2))) = (4))))) ↔ (((x) = (2)))))",
 "name": "sq_four",
 "names": [],
 "not_declared": [],
@@ -218,13 +218,13 @@
 "theorems": [
 {
 "comment": "Every positive real number has a positive square root: for every real $x > 0$ there is $y > 0$ with $y^2 = x$.",
-"compare_line": "#paper_compare line_1 r#\"\\text{For every } x \\in \\mathbb{R}:\\ \\text{if } 0 < x\\text{, then } \\text{there is } y \\in \\mathbb{R}\\text{ such that } \\bigl(\\text{if } 0 < y\\text{, then } y^{2} = x\\bigr)\"#",
+"compare_line": "#paper_compare line_1 r#\"\\text{For every } x \\in \\mathbb{R}\\text{ we have } \\bigl(\\text{if } 0 < x\\text{, then } \\text{there is } y \\in \\mathbb{R}\\text{ such that } \\bigl(\\text{if } 0 < y\\text{, then } y^{2} = x\\bigr)\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } x \\in \\mathbb{R}:\\ \\text{if } 0 < x\\text{, then } \\text{there is } y \\in \\mathbb{R}\\text{ such that } \\bigl(\\text{if } 0 < y\\text{, then } y^{2} = x\\bigr)",
+"latex": "\\text{For every } x \\in \\mathbb{R}\\text{ we have } \\bigl(\\text{if } 0 < x\\text{, then } \\text{there is } y \\in \\mathbb{R}\\text{ such that } \\bigl(\\text{if } 0 < y\\text{, then } y^{2} = x\\bigr)\\bigr)",
 "lean": "line_1 (x : ℝ) : 0 < x → ∃ y, 0 < y → y ^ 2 = x",
-"lean_read_back": "∀ x : ℝ, ∀ (_ : ((0) < (x))), (∃ y : ℝ, (∀ (_ : ((0) < (y))), (((((y) ^ (2))) = (x)))))",
+"lean_read_back": "∀ x : ℝ, (∀ (_ : ((0) < (x))), (∃ y : ℝ, (∀ (_ : ((0) < (y))), (((((y) ^ (2))) = (x))))))",
 "name": "line_1",
 "names": [],
 "not_declared": [],
@@ -308,13 +308,13 @@
 "theorems": [
 {
 "comment": "For every natural number $n$: if $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$.",
-"compare_line": "#paper_compare div_1 r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 2 \\mid n\\text{ and }3 \\mid n\\text{, then } 6 \\mid n\"#",
+"compare_line": "#paper_compare div_1 r#\"\\text{For every } n \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } 2 \\mid n\\text{ and }3 \\mid n\\text{, then } 6 \\mid n\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 2 \\mid n\\text{ and }3 \\mid n\\text{, then } 6 \\mid n",
+"latex": "\\text{For every } n \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } 2 \\mid n\\text{ and }3 \\mid n\\text{, then } 6 \\mid n\\bigr)",
 "lean": "div_1 (n : ℕ) : 2 ∣ n → 3 ∣ n → 6 ∣ n",
-"lean_read_back": "∀ n : ℕ, ∀ (_ : ((2) ∣ (n))), ∀ (_ : ((3) ∣ (n))), (((6) ∣ (n)))",
+"lean_read_back": "∀ n : ℕ, (∀ (_ : ((2) ∣ (n))), ∀ (_ : ((3) ∣ (n))), (((6) ∣ (n))))",
 "name": "div_1",
 "names": [],
 "not_declared": [],
@@ -347,13 +347,13 @@
 },
 {
 "comment": "For every natural number $n$: if $2 \\mid n$ and $3 \\mid n$, then $6 \\mid n$.",
-"compare_line": "#paper_compare div_2 r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } \\bigl(\\text{if } 2 \\mid n\\text{, then } 3 \\mid n\\bigr)\\text{, then } 6 \\mid n\"#",
+"compare_line": "#paper_compare div_2 r#\"\\text{For every } n \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } \\bigl(\\text{if } 2 \\mid n\\text{, then } 3 \\mid n\\bigr)\\text{, then } 6 \\mid n\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } \\bigl(\\text{if } 2 \\mid n\\text{, then } 3 \\mid n\\bigr)\\text{, then } 6 \\mid n",
+"latex": "\\text{For every } n \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } \\bigl(\\text{if } 2 \\mid n\\text{, then } 3 \\mid n\\bigr)\\text{, then } 6 \\mid n\\bigr)",
 "lean": "div_2 (n : ℕ) : (2 ∣ n → 3 ∣ n) → 6 ∣ n",
-"lean_read_back": "∀ n : ℕ, ∀ (_ : (∀ (_ : ((2) ∣ (n))), (((3) ∣ (n))))), (((6) ∣ (n)))",
+"lean_read_back": "∀ n : ℕ, (∀ (_ : (∀ (_ : ((2) ∣ (n))), (((3) ∣ (n))))), (((6) ∣ (n))))",
 "name": "div_2",
 "names": [],
 "not_declared": [],
@@ -392,13 +392,13 @@
 "theorems": [
 {
 "comment": "For a real number $x$: if $x \\le \\varepsilon$ for every $\\varepsilon > 0$, then $x \\le 0$.",
-"compare_line": "#paper_compare le_zero r#\"\\text{For every } x \\in \\mathbb{R}\\ \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}:\\ \\text{if } x \\le \\varepsilon\\text{, then } x \\le 0\"#",
+"compare_line": "#paper_compare le_zero r#\"\\text{For every } x \\in \\mathbb{R}\\ \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}\\text{ we have } \\bigl(\\text{if } x \\le \\varepsilon\\text{, then } x \\le 0\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } x \\in \\mathbb{R}\\ \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}:\\ \\text{if } x \\le \\varepsilon\\text{, then } x \\le 0",
+"latex": "\\text{For every } x \\in \\mathbb{R}\\ \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}\\text{ we have } \\bigl(\\text{if } x \\le \\varepsilon\\text{, then } x \\le 0\\bigr)",
 "lean": "le_zero (x ε : ℝ) : ε > 0 → x ≤ ε → x ≤ 0",
-"lean_read_back": "∀ x : ℝ, ∀ ε : ℝ, ε > (0) → ∀ (_ : ((x) ≤ (ε))), (((x) ≤ (0)))",
+"lean_read_back": "∀ x : ℝ, ∀ ε : ℝ, ε > (0) → (∀ (_ : ((x) ≤ (ε))), (((x) ≤ (0))))",
 "name": "le_zero",
 "names": [],
 "not_declared": [],
@@ -440,13 +440,13 @@
 "theorems": [
 {
 "comment": "A continuous function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ with $f(x + 1) = f(x)$ for all $x$ is bounded.",
-"compare_line": "#paper_compare bdd r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{ and }\\bigl(\\text{for every } x \\in \\mathbb{R}:\\ f(x + 1) = f(x)\\bigr)\\text{, then } \\text{for every } x \\in \\mathbb{R}\\ \\text{there is } M \\in \\mathbb{R}\\text{ such that } \\lvert f(x) \\rvert \\le M\"#",
+"compare_line": "#paper_compare bdd r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}\\text{ we have } \\bigl(\\text{if } \\mathtt{Continuous}(f)\\text{ and }\\bigl(\\text{for every } x \\in \\mathbb{R}\\text{ we have } f(x + 1) = f(x)\\bigr)\\text{, then } \\text{for every } x \\in \\mathbb{R}\\ \\text{there is } M \\in \\mathbb{R}\\text{ such that } \\lvert f(x) \\rvert \\le M\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{ and }\\bigl(\\text{for every } x \\in \\mathbb{R}:\\ f(x + 1) = f(x)\\bigr)\\text{, then } \\text{for every } x \\in \\mathbb{R}\\ \\text{there is } M \\in \\mathbb{R}\\text{ such that } \\lvert f(x) \\rvert \\le M",
+"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}\\text{ we have } \\bigl(\\text{if } \\mathtt{Continuous}(f)\\text{ and }\\bigl(\\text{for every } x \\in \\mathbb{R}\\text{ we have } f(x + 1) = f(x)\\bigr)\\text{, then } \\text{for every } x \\in \\mathbb{R}\\ \\text{there is } M \\in \\mathbb{R}\\text{ such that } \\lvert f(x) \\rvert \\le M\\bigr)",
 "lean": "bdd (f : ℝ → ℝ) (hf : Continuous f) (hp : ∀ (x : ℝ), f (x + 1) = f x) (x : ℝ) : ∃ M, |f x| ≤ M",
-"lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (Continuous (f))), ∀ (_ : (∀ x : ℝ, (((f ((x + 1)))) = ((f (x)))))), (∀ x : ℝ, ∃ M : ℝ, (((abs ((f (x))))) ≤ (M)))",
+"lean_read_back": "∀ f : (ℝ → ℝ), (∀ (_ : (Continuous (f))), ∀ (_ : (∀ x : ℝ, (((f ((x + 1)))) = ((f (x)))))), (∀ x : ℝ, ∃ M : ℝ, (((abs ((f (x))))) ≤ (M))))",
 "name": "bdd",
 "names": [
 {
@@ -672,15 +672,15 @@
 "theorems": [
 {
 "comment": "A differentiable function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ with $f' = 0$ everywhere is constant.",
-"compare_line": "#paper_compare const_of_deriv_zero r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\bigl(\\text{for every } x \\in \\mathbb{R}:\\ f'(x) = 0\\bigr)\\text{, then } \\text{for all } x, y \\in \\mathbb{R}:\\ f(x) = f(y)\"#",
+"compare_line": "#paper_compare const_of_deriv_zero r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}\\text{ we have } \\bigl(\\text{if } \\bigl(\\text{for every } x \\in \\mathbb{R}\\text{ we have } f'(x) = 0\\bigr)\\text{, then } \\text{for all } x, y \\in \\mathbb{R}\\text{ we have } f(x) = f(y)\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
 "Derivative: Lean's $f'(x)$ (`deriv f x`) is $0$ where $f$ is not differentiable at $x$."
 ],
-"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\bigl(\\text{for every } x \\in \\mathbb{R}:\\ f'(x) = 0\\bigr)\\text{, then } \\text{for all } x, y \\in \\mathbb{R}:\\ f(x) = f(y)",
+"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}\\text{ we have } \\bigl(\\text{if } \\bigl(\\text{for every } x \\in \\mathbb{R}\\text{ we have } f'(x) = 0\\bigr)\\text{, then } \\text{for all } x, y \\in \\mathbb{R}\\text{ we have } f(x) = f(y)\\bigr)",
 "lean": "const_of_deriv_zero (f : ℝ → ℝ) (h : ∀ (x : ℝ), deriv f x = 0) (x y : ℝ) : f x = f y",
-"lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (∀ x : ℝ, (((deriv f (x))) = (0)))), (∀ x : ℝ, ∀ y : ℝ, (((f (x))) = ((f (y)))))",
+"lean_read_back": "∀ f : (ℝ → ℝ), (∀ (_ : (∀ x : ℝ, (((deriv f (x))) = (0)))), (∀ x : ℝ, ∀ y : ℝ, (((f (x))) = ((f (y))))))",
 "name": "const_of_deriv_zero",
 "names": [],
 "not_declared": [],
@@ -850,13 +850,13 @@
 "theorems": [
 {
 "comment": "For $n > 2$ there are no positive integers $x, y, z$ with $x^n + y^n = z^n$.",
-"compare_line": "#paper_compare flt r#\"\\text{For all } x, y, z, n \\in \\mathbb{N}:\\ \\text{if } 2 < n\\text{, then } x^{n} + y^{n} \\neq z^{n}\"#",
+"compare_line": "#paper_compare flt r#\"\\text{For all } x, y, z, n \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } 2 < n\\text{, then } x^{n} + y^{n} \\neq z^{n}\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For all } x, y, z, n \\in \\mathbb{N}:\\ \\text{if } 2 < n\\text{, then } x^{n} + y^{n} \\neq z^{n}",
+"latex": "\\text{For all } x, y, z, n \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } 2 < n\\text{, then } x^{n} + y^{n} \\neq z^{n}\\bigr)",
 "lean": "flt (x y z n : ℕ) (hn : 2 < n) : x ^ n + y ^ n ≠ z ^ n",
-"lean_read_back": "∀ x : ℕ, ∀ y : ℕ, ∀ z : ℕ, ∀ n : ℕ, ∀ (_ : ((2) < (n))), ((((((x) ^ (n)) + ((y) ^ (n)))) ≠ (((z) ^ (n)))))",
+"lean_read_back": "∀ x : ℕ, ∀ y : ℕ, ∀ z : ℕ, ∀ n : ℕ, (∀ (_ : ((2) < (n))), ((((((x) ^ (n)) + ((y) ^ (n)))) ≠ (((z) ^ (n))))))",
 "name": "flt",
 "names": [],
 "not_declared": [],
@@ -896,11 +896,11 @@
 "theorems": [
 {
 "comment": "$1 + 2 + 4 + \\cdots + 2^n = 2^{n+1} - 1$.",
-"compare_line": "#paper_compare geom r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\left(\\sum_{i=0}^{n} 2^{i}\\right) + 1 = 2^{n + 1}\"#",
+"compare_line": "#paper_compare geom r#\"\\text{For every } n \\in \\mathbb{N}\\text{ we have } \\left(\\sum_{i=0}^{n} 2^{i}\\right) + 1 = 2^{n + 1}\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } n \\in \\mathbb{N}:\\ \\left(\\sum_{i=0}^{n} 2^{i}\\right) + 1 = 2^{n + 1}",
+"latex": "\\text{For every } n \\in \\mathbb{N}\\text{ we have } \\left(\\sum_{i=0}^{n} 2^{i}\\right) + 1 = 2^{n + 1}",
 "lean": "geom (n : ℕ) : ∑ i ∈ Finset.range (n + 1), 2 ^ i + 1 = 2 ^ (n + 1)",
 "lean_read_back": "∀ n : ℕ, (((((∑ i ∈ Finset.range ((n) + 1), (((2) ^ (i))))) + 1)) = (((2) ^ ((n + 1)))))",
 "name": "geom",
@@ -944,13 +944,13 @@
 "theorems": [
 {
 "comment": "Every continuous function $f \\colon \\mathbb{R} \\to \\mathbb{R}$ is uniformly continuous on $[0, 1]$.",
-"compare_line": "#paper_compare unif r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ in }\\mathbb{R}\\text{ such that } \\text{for every } y \\in [0, 1]:\\ \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)\"#",
+"compare_line": "#paper_compare unif r#\"\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}\\text{ we have } \\bigl(\\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ in }\\mathbb{R}\\text{ such that } \\text{for every } y \\in [0, 1]\\text{ we have } \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}:\\ \\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ in }\\mathbb{R}\\text{ such that } \\text{for every } y \\in [0, 1]:\\ \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)",
+"latex": "\\text{For every } f \\colon \\mathbb{R} \\to \\mathbb{R}\\text{ we have } \\bigl(\\text{if } \\mathtt{Continuous}(f)\\text{, then } \\text{for every } \\varepsilon > 0\\text{ in }\\mathbb{R}\\ \\text{for every } x \\in [0, 1]\\ \\text{there is } \\delta > 0\\text{ in }\\mathbb{R}\\text{ such that } \\text{for every } y \\in [0, 1]\\text{ we have } \\bigl(\\text{if } \\lvert x - y \\rvert < \\delta\\text{, then } \\lvert f(x) - f(y) \\rvert < \\varepsilon\\bigr)\\bigr)",
 "lean": "unif (f : ℝ → ℝ) (hf : Continuous f) (ε : ℝ) :\n  ε > 0 → ∀ x ∈ Set.Icc 0 1, ∃ δ > 0, ∀ y ∈ Set.Icc 0 1, |x - y| < δ → |f x - f y| < ε",
-"lean_read_back": "∀ f : (ℝ → ℝ), ∀ (_ : (Continuous (f))), (∀ ε : ℝ, ε > (0) → ∀ x ∈ (Set.Icc (0) (1) : Set ℝ), ∃ δ : ℝ, δ > (0) ∧ ∀ y ∈ (Set.Icc (0) (1) : Set ℝ), (∀ (_ : (((abs ((Lean2Tex.Paper.sub (x) (y))))) < (δ))), ((((abs ((Lean2Tex.Paper.sub ((f (x))) ((f (y))))))) < (ε)))))",
+"lean_read_back": "∀ f : (ℝ → ℝ), (∀ (_ : (Continuous (f))), (∀ ε : ℝ, ε > (0) → ∀ x ∈ (Set.Icc (0) (1) : Set ℝ), ∃ δ : ℝ, δ > (0) ∧ ∀ y ∈ (Set.Icc (0) (1) : Set ℝ), (∀ (_ : (((abs ((Lean2Tex.Paper.sub (x) (y))))) < (δ))), ((((abs ((Lean2Tex.Paper.sub ((f (x))) ((f (y))))))) < (ε))))))",
 "name": "unif",
 "names": [
 {
@@ -1005,7 +1005,7 @@
 "definitions": [
 {
 "comment": "x is irrational",
-"latex": "\\mathtt{IsIrrational}(x) \\;:\\Longleftrightarrow\\; \\text{for every } n \\in \\mathbb{Z}:\\ x \\neq n\\qquad (x \\in \\mathbb{R})",
+"latex": "\\mathtt{IsIrrational}(x) \\;:\\Longleftrightarrow\\; \\text{for every } n \\in \\mathbb{Z}\\text{ we have } x \\neq n\\qquad (x \\in \\mathbb{R})",
 "lean_read_back": "∀ (x : ℝ), ((@IsIrrational x) ↔ (∀ n : ℤ, ((x) ≠ (n))))",
 "verified": true,
 "why_not_verified": null
@@ -1061,16 +1061,16 @@
 "theorems": [
 {
 "comment": "For $n > 1$: $n$ is prime $\\iff (n-1)! \\equiv -1 \\pmod n$.",
-"compare_line": "#paper_compare wilson r#\"\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 1 < n\\text{, then } \\bigl(\\mathtt{Nat{.}Prime}(n) \\iff \\left(n \\mathbin{\\dot-} 1\\right)! \\bmod n = n \\mathbin{\\dot-} 1\\bigr)\"#",
+"compare_line": "#paper_compare wilson r#\"\\text{For every } n \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } 1 < n\\text{, then } \\bigl(\\mathtt{Nat{.}Prime}(n) \\iff \\left(n \\mathbin{\\dot-} 1\\right)! \\bmod n = n \\mathbin{\\dot-} 1\\bigr)\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [
 "Subtraction on ℕ: $a \\mathbin{\\dot-} b$ is Lean's `a - b` on ℕ, which is $0$ when $b > a$ (so $2 \\mathbin{\\dot-} 5 = 0$).",
 "Remainder: Lean's $n \\bmod 0$ is $n$."
 ],
-"latex": "\\text{For every } n \\in \\mathbb{N}:\\ \\text{if } 1 < n\\text{, then } \\bigl(\\mathtt{Nat{.}Prime}(n) \\iff \\left(n \\mathbin{\\dot-} 1\\right)! \\bmod n = n \\mathbin{\\dot-} 1\\bigr)",
+"latex": "\\text{For every } n \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } 1 < n\\text{, then } \\bigl(\\mathtt{Nat{.}Prime}(n) \\iff \\left(n \\mathbin{\\dot-} 1\\right)! \\bmod n = n \\mathbin{\\dot-} 1\\bigr)\\bigr)",
 "lean": "wilson (n : ℕ) (hn : 1 < n) : Nat.Prime n ↔ (n - 1)! % n = n - 1",
-"lean_read_back": "∀ n : ℕ, ∀ (_ : ((1) < (n))), (((((Nat.Prime (n))) ↔ (((((Nat.factorial (((Lean2Tex.Paper.nsub (n) (1))))) % n)) = ((Lean2Tex.Paper.nsub (n) (1))))))))",
+"lean_read_back": "∀ n : ℕ, (∀ (_ : ((1) < (n))), (((((Nat.Prime (n))) ↔ (((((Nat.factorial (((Lean2Tex.Paper.nsub (n) (1))))) % n)) = ((Lean2Tex.Paper.nsub (n) (1)))))))))",
 "name": "wilson",
 "names": [
 {
@@ -1119,13 +1119,13 @@
 "theorems": [
 {
 "comment": "Every group of order $p^2$, for $p$ prime, is abelian.",
-"compare_line": "#paper_compare abelian_of_card_sq r#\"\\text{For every type } G:\\ \\text{if } \\mathtt{Group}(G)\\text{ and }\\mathtt{Fintype}(G)\\text{, then } \\text{for every } p \\in \\mathbb{N}:\\ \\text{if } \\mathtt{Fact}(\\mathtt{Nat{.}Prime}(p))\\text{ and }\\mathtt{Fintype{.}card}(G) = p^{2}\\text{, then } \\text{for all } x, y \\in G:\\ x \\cdot y = y \\cdot x\"#",
+"compare_line": "#paper_compare abelian_of_card_sq r#\"\\text{For every type } G\\text{ we have } \\bigl(\\text{if } \\mathtt{Group}(G)\\text{ and }\\mathtt{Fintype}(G)\\text{, then } \\text{for every } p \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } \\mathtt{Fact}(\\mathtt{Nat{.}Prime}(p))\\text{ and }\\mathtt{Fintype{.}card}(G) = p^{2}\\text{, then } \\text{for all } x, y \\in G\\text{ we have } x \\cdot y = y \\cdot x\\bigr)\\bigr)\"#",
 "definitions": [],
 "hidden_conversions": [],
 "junk_values": [],
-"latex": "\\text{For every type } G:\\ \\text{if } \\mathtt{Group}(G)\\text{ and }\\mathtt{Fintype}(G)\\text{, then } \\text{for every } p \\in \\mathbb{N}:\\ \\text{if } \\mathtt{Fact}(\\mathtt{Nat{.}Prime}(p))\\text{ and }\\mathtt{Fintype{.}card}(G) = p^{2}\\text{, then } \\text{for all } x, y \\in G:\\ x \\cdot y = y \\cdot x",
+"latex": "\\text{For every type } G\\text{ we have } \\bigl(\\text{if } \\mathtt{Group}(G)\\text{ and }\\mathtt{Fintype}(G)\\text{, then } \\text{for every } p \\in \\mathbb{N}\\text{ we have } \\bigl(\\text{if } \\mathtt{Fact}(\\mathtt{Nat{.}Prime}(p))\\text{ and }\\mathtt{Fintype{.}card}(G) = p^{2}\\text{, then } \\text{for all } x, y \\in G\\text{ we have } x \\cdot y = y \\cdot x\\bigr)\\bigr)",
 "lean": "abelian_of_card_sq.{u_1} (G : Type u_1) [Group G] [Fintype G] (p : ℕ) [Fact (Nat.Prime p)] (h : Fintype.card G = p ^ 2)\n  (x y : G) : x * y = y * x",
-"lean_read_back": "∀ G : Type _, ∀ (_ : (Group (G))), ∀ (_ : (Fintype (G))), (∀ p : ℕ, ∀ (_ : (Fact ((Nat.Prime (p))))), ∀ (_ : (((Fintype.card (G))) = (((p) ^ (2))))), (∀ x : G, ∀ y : G, (((x * y)) = ((y * x)))))",
+"lean_read_back": "∀ G : Type _, (∀ (_ : (Group (G))), ∀ (_ : (Fintype (G))), (∀ p : ℕ, (∀ (_ : (Fact ((Nat.Prime (p))))), ∀ (_ : (((Fintype.card (G))) = (((p) ^ (2))))), (∀ x : G, ∀ y : G, (((x * y)) = ((y * x)))))))",
 "name": "abelian_of_card_sq",
 "names": [
 {

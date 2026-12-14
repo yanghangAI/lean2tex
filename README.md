@@ -134,9 +134,11 @@ a bracket moved, ℕ division printed as a fraction, *or* printed as *and*, and 
 
 ### How to read a paper form
 
-- It is written in sentences, as a mathematician writes a statement: *for every x ∈ ℝ: …*,
+- It is written in sentences, as a mathematician writes a statement: *for every x ∈ ℝ we have …*,
   *there is y ∈ ℝ such that …*, *if A and B, then C*, *there are no p, q ∈ ℕ such that …*.
-- *For every*, *there is* and *then* reach to the end of the sentence. Every variable's type is
+- *For every*, *there is* and *then* reach to the end of the sentence. When an *if … then* or a
+  *⟺* follows *for every … we have* or *there is … such that*, it is in brackets, to show that:
+  *for every ε > 0 in ℝ we have (if x ≤ ε, then x ≤ 0)*. Every variable's type is
   written: *for every ε > 0 in ℝ*, *for every n ∈ ℕ*. Only *[a, b]* is read as a real interval.
 - A statement of the form "if x satisfies these conditions, then x is one of these values" is
   written as the set inclusion it is, *{x ∈ ℝ : conditions} ⊆ {2, −1}*: every solution is among
@@ -179,7 +181,7 @@ L2T=.lake/packages/lean2tex/scripts/lean2tex
 python3 $L2T File.lean                         # Lean → LaTeX, every theorem in the file
 python3 $L2T File.lean --name my_thm --format tex
 python3 $L2T --module Mathlib --name Nat.Prime.two_le
-python3 $L2T read '\text{For every } x \in \mathbb{R}:\ \text{if } 0 \le x\text{, then } \sqrt{x}^{2} = x'
+python3 $L2T read '\text{For every } x \in \mathbb{R}\text{ we have } \bigl(\text{if } 0 \le x\text{, then } \sqrt{x}^{2} = x\bigr)'
                                                # LaTeX → Lean: ∀ (x : ℝ), 0 ≤ x → √x ^ 2 = x
 python3 $L2T check File.lean --name my_thm --latex '…'
                                                # does this LaTeX say exactly my_thm?
@@ -192,7 +194,7 @@ Each theorem comes back as
 
 ```json
 {"name": "sq_four", "lean": "sq_four (x : ℝ) : 0 ≤ x → x ^ 2 = 4 ↔ x = 2",
- "latex": "\\text{For every } x \\in \\mathbb{R}:\\ \\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2",
+ "latex": "\\text{For every } x \\in \\mathbb{R}\\text{ we have } \\bigl(\\bigl(\\text{if } 0 \\le x\\text{, then } x^{2} = 4\\bigr) \\iff x = 2\\bigr)",
  "verified": true, "why_not_verified": null, "lean_read_back": "…", "definitions": [],
  "words_to_check": [], "not_declared": [], "hidden_conversions": [], "junk_values": [], "not_translated": [],
  "reading_notes": [], "comment": "For $x \\ge 0$: $x^2 = 4 \\iff x = 2$.",

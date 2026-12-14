@@ -18,7 +18,7 @@ Run it from inside a Lean project that requires lean2tex (see below). Commands p
     lean2tex path/File.lean --format tex         # name<TAB>latex, verified ones only
 
 ## LaTeX → Lean
-    lean2tex read '\text{For every } x \in \mathbb{R}:\ \text{if } 0 \le x\text{, then } \sqrt{x}^{2} = x'
+    lean2tex read '\text{For every } x \in \mathbb{R}\text{ we have } \bigl(\text{if } 0 \le x\text{, then } \sqrt{x}^{2} = x\bigr)'
 
 ## Check LaTeX against a theorem
     lean2tex check path/File.lean --name my_thm --latex '…'
