@@ -18,5 +18,7 @@
  "unif": ["different", "$\\delta$ comes after $x$, so $\\delta$ may depend on $x$: that is continuity on $[0, 1]$, not uniform continuity."],
  "sqrt_two_irrational": ["different", "The file defines irrational itself: $x$ is not an integer. $1/2$ satisfies that."],
  "wilson": ["same", "$(n-1)! \\bmod n = n - 1$ is $(n-1)! \\equiv -1 \\pmod n$; ! is factorial and % the remainder."],
- "abelian_of_card_sq": ["same", "$G$ is a finite group of order $p^2$, and Fact p.Prime just says $p$ is prime."]
+ "abelian_of_card_sq": ["same", "$G$ is a finite group of order $p^2$, and Fact p.Prime just says $p$ is prime."],
+ "riemann_hypothesis": ["same", "The points $-2(n+1)$ are the trivial zeros $-2, -4, -6, \\dots$ (Mathlib: `riemannZeta_neg_two_mul_nat_add_one`). At $s = 1$, where $\\zeta$ has a pole, Lean's `riemannZeta` still has a value, $(\\gamma - \\log 4\\pi)/2$, which is not $0$ (`riemannZeta_one`), so leaving out $s = 1$ changes nothing. Every other zero must have real part $\\frac12$."],
+ "riemann_hypothesis'": ["same", "`RiemannHypothesis` is Mathlib's name for exactly the statement above (Lean proves the two the same by `Iff.rfl`). The card keeps the name as it is: open its definition, linked, to read it."]
 }

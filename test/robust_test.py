@@ -17,5 +17,7 @@ assert [n for n in res["Cantor.robust_cantor"]["not_declared"]] , "Cantor's S, Î
 c = res["Cantor.robust_cantor"]
 assert c["verified"] and c["definitions"][0]["verified"] and not c["not_translated"], c
 assert "\\alpha\\text{ a type}" in c["definitions"][0]["latex"], c["definitions"][0]["latex"]
+for k in ("robust_neg_mul", "robust_neg_of_mul"):
+    assert res[k]["verified"], (k, res[k]["latex"], res[k]["why_not_verified"])
 assert "LEAN ERROR" not in p.stdout + p.stderr, p.stdout + p.stderr
 print("robust: ok")

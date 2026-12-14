@@ -978,9 +978,11 @@ partial def unary : P String := do
   return left
 
 partial def term : P String := do
+  -- a leading minus binds tighter than a product, as in Lean and as the printer writes it:
+  -- "-2 \cdot (n + 1)" is (-2) * (n + 1), and -(2 (n + 1)) is printed "-\left(2 (n + 1)\right)"
   let mut left ← if ← atK "SYM" "-" then do
       discard adv
-      pure ("(-(" ++ (← mul) ++ "))")
+      mul (neg := true)
     else mul
   repeat
     if ← atK "SYM" "+" then
@@ -995,9 +997,11 @@ partial def term : P String := do
     else break
   return left
 
-partial def mul : P String := do
+partial def mul (neg : Bool := false) : P String := do
   let first ← peekAt
-  let mut left ← power
+  let p0 ← power
+  let init := if neg then "(-(" ++ p0 ++ "))" else p0
+  let mut left := init
   repeat
     if ← atK "MACRO" "\\cdot" then
       discard adv
@@ -1012,8 +1016,8 @@ partial def mul : P String := do
       let t ← peekAt
       let startsPrimary := t.kind == "LETTER" || t.kind == "IT" || t.kind == "LP" ||
         (t.kind == "MACRO" && (greekR.lookup (t.val.drop 1).toString).isSome)
-      if first.kind == "NUM" && left == first.val && startsPrimary then
-        left := "(" ++ left ++ " * " ++ (← power) ++ ")"     -- 2 x
+      if first.kind == "NUM" && left == init && p0 == first.val && startsPrimary then
+        left := "(" ++ left ++ " * " ++ (← power) ++ ")"     -- 2 x, and -2 x
       else break
   return left
 

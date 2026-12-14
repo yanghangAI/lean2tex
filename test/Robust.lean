@@ -35,3 +35,8 @@ variable {c : ℕ}
   {d : ℕ}
 theorem robust_multiline_var : c ≤ c + d := sorry
 end
+
+/-- A leading minus binds like Lean's: `-2 * (n + 1)` is `(-2) * (n + 1)` (Mathlib's Riemann line),
+and `-(2 * x)` is printed with brackets. -/
+theorem robust_neg_mul (s : ℂ) (n : ℕ) : s = -2 * (n + 1) := sorry
+theorem robust_neg_of_mul (x : ℤ) : -(2 * x) = -2 * x := sorry

@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORDER = ["intro", "sq_four", "square_roots", "divisibility", "le_zero", "bounded",
          "no_fraction", "twin_primes", "series", "derivative_zero", "three_statements",
          "fermat", "geometric_sum", "uniform_continuity", "sqrt_two_irrational",
-         "wilson", "group_of_order_p_squared"]
+         "wilson", "group_of_order_p_squared", "riemann_hypothesis"]
 files = [os.path.join("examples", n + ".lean") for n in ORDER]
 missing = {f for f in os.listdir(os.path.join(ROOT, "examples")) if f.endswith(".lean")} - {n + ".lean" for n in ORDER}
 if missing:

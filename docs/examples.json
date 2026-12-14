@@ -1191,5 +1191,121 @@
 }
 }
 ]
+},
+{
+"name": "riemann_hypothesis",
+"source": "import Mathlib\n\n/-- The Riemann hypothesis: every zero of $\\zeta$ other than the trivial zeros $-2, -4, -6, \\dots$ has real part $\\frac12$. -/\ntheorem riemann_hypothesis :\n    ∀ s : ℂ, riemannZeta s = 0 → (¬∃ n : ℕ, s = -2 * (n + 1)) → s ≠ 1 → s.re = 1 / 2 := sorry\n\n/-- The Riemann hypothesis, as Mathlib states it. -/\ntheorem riemann_hypothesis' : RiemannHypothesis := sorry\n",
+"theorems": [
+{
+"comment": "The Riemann hypothesis: every zero of $\\zeta$ other than the trivial zeros $-2, -4, -6, \\dots$ has real part $\\frac12$.",
+"compare_line": "#paper_compare riemann_hypothesis r#\"\\text{For every } s \\in \\mathbb{C}\\text{ we have } \\bigl(\\text{if } \\mathtt{riemannZeta}(s) = 0\\text{ and }\\bigl(\\text{there is no } n \\in \\mathbb{N}\\text{ such that } s = -2 \\cdot \\left(n + 1\\right)\\bigr)\\text{ and }s \\neq 1\\text{, then } \\mathtt{Complex{.}re}(s) = \\frac{1}{2}\\bigr)\"#",
+"definitions": [],
+"hidden_conversions": [
+"$n$ is turned from $\\mathbb{N}$ into $\\mathbb{C}$ (Lean's print shows `↑` or a type ascription there)."
+],
+"junk_values": [],
+"latex": "\\text{For every } s \\in \\mathbb{C}\\text{ we have } \\bigl(\\text{if } \\mathtt{riemannZeta}(s) = 0\\text{ and }\\bigl(\\text{there is no } n \\in \\mathbb{N}\\text{ such that } s = -2 \\cdot \\left(n + 1\\right)\\bigr)\\text{ and }s \\neq 1\\text{, then } \\mathtt{Complex{.}re}(s) = \\frac{1}{2}\\bigr)",
+"lean": "riemann_hypothesis (s : ℂ) : riemannZeta s = 0 → (¬∃ n, s = -2 * (↑n + 1)) → s ≠ 1 → s.re = 1 / 2",
+"lean_read_back": "∀ s : ℂ, (∀ (_ : (((riemannZeta (s))) = (0))), ∀ (_ : ((¬ (∃ n : ℕ, ((s) = (((-(2)) * ((n + 1))))))))), ∀ (_ : ((s) ≠ (1))), ((((Complex.re (s))) = ((Lean2Tex.Paper.div (1) (2))))))",
+"name": "riemann_hypothesis",
+"names": [
+{
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=riemannZeta#doc",
+"lean_definition": "riemannZeta (a : ℂ) : ℂ := HurwitzZeta.hurwitzZetaEven 0",
+"mathlib_description": "The Riemann zeta function `ζ(s)`.",
+"name": "riemannZeta"
+},
+{
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=Complex.re#doc",
+"lean_definition": "Complex.re (self : ℂ) : ℝ := self.1",
+"mathlib_description": "The real part of a complex number.",
+"name": "Complex.re"
+}
+],
+"not_declared": [],
+"not_translated": [],
+"number_types": [
+"In $\\mathbb{C}$: $-2 \\cdot \\left(n + 1\\right)$, $\\mathtt{riemannZeta}(s)$, $0$.",
+"In $\\mathbb{R}$: $\\mathtt{Complex{.}re}(s)$, $\\frac{1}{2}$."
+],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
+"reading_notes": [],
+"verified": true,
+"why_not_verified": null,
+"words_to_check": [
+"`riemannZeta`: The Riemann zeta function `ζ(s)`.",
+"`Complex.re`: The real part of a complex number."
+],
+"answer": {
+"same": true,
+"why": "The points $-2(n+1)$ are the trivial zeros $-2, -4, -6, \\dots$ (Mathlib: `riemannZeta_neg_two_mul_nat_add_one`). At $s = 1$, where $\\zeta$ has a pole, Lean's `riemannZeta` still has a value, $(\\gamma - \\log 4\\pi)/2$, which is not $0$ (`riemannZeta_one`), so leaving out $s = 1$ changes nothing. Every other zero must have real part $\\frac12$."
+}
+},
+{
+"comment": "The Riemann hypothesis, as Mathlib states it.",
+"compare_line": "#paper_compare riemann_hypothesis' r#\"\\mathtt{RiemannHypothesis}\"#",
+"definitions": [],
+"hidden_conversions": [],
+"junk_values": [],
+"latex": "\\mathtt{RiemannHypothesis}",
+"lean": "riemann_hypothesis' : RiemannHypothesis",
+"lean_read_back": "(RiemannHypothesis)",
+"name": "riemann_hypothesis'",
+"names": [
+{
+"docs": "https://leanprover-community.github.io/mathlib4_docs/find/?pattern=RiemannHypothesis#doc",
+"lean_definition": "RiemannHypothesis : Prop := ∀ (s : ℂ), riemannZeta s = 0 → (¬∃ n, s = -2 * (↑n + 1)) → s ≠ 1 → s.re = 1 / 2",
+"mathlib_description": "A formal statement of the **Riemann hypothesis**. See [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis) for a construction of a term of type `RiemannHypothesis`.",
+"name": "RiemannHypothesis"
+}
+],
+"not_declared": [],
+"not_translated": [],
+"number_types": [],
+"probe": {
+"conditions_never_hold_by": null,
+"notes": [
+"A quick search found no free proof and no impossible conditions. That is not a pass: compare it with the theorem you meant."
+],
+"proved_by": null
+},
+"proof": {
+"axioms": [
+"propext",
+"sorryAx",
+"Classical.choice",
+"Quot.sound"
+],
+"note": "It uses `sorry`: this file does not prove it.",
+"uses_sorry": true
+},
+"reading_notes": [],
+"verified": true,
+"why_not_verified": null,
+"words_to_check": [
+"`RiemannHypothesis`: A formal statement of the **Riemann hypothesis**."
+],
+"answer": {
+"same": true,
+"why": "`RiemannHypothesis` is Mathlib's name for exactly the statement above (Lean proves the two the same by `Iff.rfl`). The card keeps the name as it is: open its definition, linked, to read it."
+}
+}
+]
 }
 ]
