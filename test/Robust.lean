@@ -23,3 +23,15 @@ variable (y : ℝ)
 theorem robust_declared : 0 ≤ y ^ 2 := sorry
 end
 theorem robust_own {a : ℕ} : ∀ n : ℕ, a ≤ a + n := sorry
+/- A name bound inside a variable line's type does not count as declared; `∀ {n}` after the
+colon and a variable command over two lines declare their names. -/
+section
+variable (g : ℕ → ℕ) (hg : ∀ t, g t ≤ t + 1)
+theorem robust_bound_on_var : 0 ≤ t ^ 2 := sorry
+end
+theorem robust_implicit_forall : ∀ {n : ℕ}, n ≤ n + 1 := sorry
+section
+variable {c : ℕ}
+  {d : ℕ}
+theorem robust_multiline_var : c ≤ c + d := sorry
+end

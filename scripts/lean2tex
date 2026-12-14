@@ -32,7 +32,8 @@ Comparing with the theorem you meant (step 7):
 Each theorem's JSON:
   name, lean (Lean's print), latex, verified (Lean checked the LaTeX says exactly
   the Lean statement), why_not_verified, lean_read_back, definitions (from the
-  same file, unfolded and checked), words_to_check, number_types (step 5: the type the numbers are in), hidden_conversions,
+  same file, unfolded and checked), not_declared (variables the file never declares: Lean
+  guessed them), words_to_check, number_types (step 5: the type the numbers are in), hidden_conversions,
   junk_values, reading_notes, not_translated, names (with Mathlib's description, lean_definition when short, docs link),
   probe (proved_by, conditions_never_hold_by, notes), compare_line, proof (uses_sorry, axioms, note: what `#print axioms`
   says; not part of `verified`).
@@ -211,14 +212,14 @@ def main(argv):
                 print(f"  {r['name']}: {mark}\n    {r['latex']}")
                 for d in r["definitions"]:
                     print(f"    where ({'✓' if d['verified'] else '✗'}): {d['latex']}")
-                for key in ("words_to_check", "number_types", "hidden_conversions", "junk_values", "reading_notes",
+                for key in ("not_declared", "words_to_check", "number_types", "hidden_conversions", "junk_values", "reading_notes",
                             "not_translated"):
                     for x in r.get(key) or []:
                         print(f"    [{key}] {x}")
                 for x in (r.get("probe") or {}).get("notes", []):
                     print(f"    [probe] {x}")
                 if r.get("proof"):
-                    print(f"    [proof, not part of the check] {r['proof']['note']}")
+                    print(f"    [proof, separate from the check] {r['proof']['note']}")
     if any_error:
         return 2
     return 0 if all_ok else 1

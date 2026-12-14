@@ -1563,9 +1563,13 @@ partial def identsOf (stx : Syntax) : Array String :=
   | .node _ _ args => args.foldl (fun acc a => acc ++ identsOf a) #[]
   | _ => #[]
 
-/-- The names in a theorem's own brackets, `theorem t (x y : ℕ) {f : ℕ → ℕ} [inst : C] : …`,
-from its source text. `none` if the text cannot be read. -/
-def bracketNames (text : String) : CoreM (Option (Array String)) := do
+/-- The names a binder declares: `(x y : T)`, `{x}`, `[inst : C]`, `⦃x⦄`: its second part. -/
+def binderNames (b : Syntax) : Array String := identsOf b[1]
+
+/-- The names declared in a theorem's own brackets, `theorem t (x y : ℕ) {f : ℕ → ℕ} : …`, and by
+every `∀` binder in its statement (`∀ {n : ℕ}, …` makes a hidden variable too), from its source text.
+`none` if the text cannot be read. -/
+partial def bracketNames (text : String) : CoreM (Option (Array String)) := do
   let env ← getEnv
   let parse (t : String) := Parser.runParserCategory env `command t
   let stx ← match parse text with
@@ -1575,8 +1579,25 @@ def bracketNames (text : String) : CoreM (Option (Array String)) := do
       | .error _ => pure none
   let some stx := stx | return none
   let some sig := stx.find? (·.isOfKind ``Lean.Parser.Command.declSig) | return none
-  -- each bracket's names are its second part: `(` names `:` type `)`
-  return some (sig[0].getArgs.foldl (fun acc b => acc ++ identsOf b[1]) #[])
+  let own := sig[0].getArgs.foldl (fun acc b => acc ++ binderNames b) #[]
+  -- `∀ x y, …`, `∀ (x : T) {y}, …`: plain names and bracketed binders
+  let rec foralls (s : Syntax) : Array String :=
+    let here := if s.isOfKind ``Lean.Parser.Term.forall then
+        s[1].getArgs.foldl (fun acc b => acc ++ (if b.isIdent then identsOf b else binderNames b)) #[]
+      else #[]
+    s.getArgs.foldl (fun acc a => acc ++ foralls a) here
+  return some (own ++ foralls sig[1])
+
+/-- The names a `variable` command declares (its binders only, not names bound inside their
+types, as `x` in `variable (hf : ∀ x, f x ≤ x + 1)`). `none` if it cannot be read. -/
+def variableNames (text : String) : CoreM (Option (Array String)) := do
+  match Parser.runParserCategory (← getEnv) `command text with
+  | .ok stx =>
+    if stx.isOfKind ``Lean.Parser.Command.variable then
+      -- `variable` (its binders, the command's last part)
+      return some (stx.getArgs.back!.getArgs.foldl (fun acc b => acc ++ binderNames b) #[])
+    else return none
+  | .error _ => return none
 
 /-- The variables a statement uses that the file never declares. Lean adds each by itself
 ("auto-bound") and guesses its type. That can be right (the file has no `variable` line for it),
@@ -1590,17 +1611,24 @@ def undeclared (n : Name) : TermElabM (Array (String × String)) := do
   let fm ← getFileMap
   let text := String.Pos.Raw.extract fm.source (fm.ofPosition rg.range.pos) (fm.ofPosition rg.range.endPos)
   let some own ← bracketNames text | return #[]
-  -- every word on a `variable` line (and its indented continuation lines)
+  -- the names each `variable` command of the file declares (it may run over several lines);
+  -- if one cannot be read, every word on it counts, so the note errs towards silence
   let isWordChar (c : Char) : Bool := c.isAlphanum || c == '_' || c == '\'' || c == '.' ||
     (c.val ≥ 0x370 && c.val < 0x2000) || (c.val ≥ 0x2080 && c.val ≤ 0x209C)
   let mut vars : Array String := #[]
-  let mut inVar := false
+  let mut cmds : Array String := #[]
   for line in fm.source.splitOn "\n" do
     let t := line.trimAscii.toString
-    if t.startsWith "variable" then inVar := true
-    else if !(line.startsWith " " || line.startsWith "\t") then inVar := false
-    if inVar then
-      vars := vars ++ ((line.split (fun c => !isWordChar c)).toList.map (·.toString)).toArray
+    if t.startsWith "variable" then cmds := cmds.push line
+    else if (line.startsWith " " || line.startsWith "\t") && !t.isEmpty &&
+        !cmds.isEmpty && !cmds.back!.isEmpty then
+      cmds := cmds.set! (cmds.size - 1) (cmds.back! ++ "\n" ++ line)
+    else cmds := cmds.push ""
+  for c in cmds do
+    if c.isEmpty then continue
+    match ← variableNames c with
+    | some ns => vars := vars ++ ns
+    | none => vars := vars ++ ((c.split (fun ch => !isWordChar ch)).toList.map (·.toString)).toArray
   let ci ← getConstInfo n
   forallTelescope ci.type fun xs _ => do
     let mut out := #[]
